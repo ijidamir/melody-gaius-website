@@ -1,7 +1,7 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
-import { Instagram, Facebook, Linkedin, Youtube, Globe, Sun, Moon, Menu, X, ArrowUpRight, Play, Mail } from 'lucide-react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { Instagram, Facebook, Linkedin, Youtube, Globe, Sun, Moon, Menu, X, ArrowUpRight, Play } from 'lucide-react';
 import { gsap } from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { useGSAP } from '@gsap/react';
@@ -84,6 +84,7 @@ export default function PublicSite({data}: {data: SiteData}) {
   const main = useRef<HTMLDivElement>(null);
   const y = useScrollY();
   const [mobileOpen,setMobileOpen] = useState(false);
+  const [contactNotice,setContactNotice] = useState('');
   const [first,...rest] = s.name.split(' ');
   const getImage = (key:string, fallback:string) => sectionImage(data,key)?.url || fallback;
   const nav = [ ['Story','story'],['Impact','impact'],['Care','care'],['Videos','videos'],['Connect','connect'] ];
@@ -108,26 +109,120 @@ export default function PublicSite({data}: {data: SiteData}) {
   const partnerSection = sectionBySlug(data,'partners');
   const connect = sectionBySlug(data,'connect');
 
+  function handleContactSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!s.contact_email) {
+      setContactNotice('The contact email has not been configured yet. Please try again later.');
+      return;
+    }
+
+    const form = event.currentTarget;
+    const formData = new FormData(form);
+    const name = String(formData.get('name') || '').trim();
+    const phone = String(formData.get('phone') || '').trim();
+    const email = String(formData.get('email') || '').trim();
+    const message = String(formData.get('message') || '').trim();
+    const subject = `Website enquiry from ${name}`;
+    const body = [
+      `Name: ${name}`,
+      `Phone: ${phone || 'Not provided'}`,
+      `Email: ${email}`,
+      '',
+      'Message:',
+      message,
+    ].join('\n');
+
+    // Uses the public contact address configured in the admin dashboard.
+    // The visitor's default email application opens with the message prepared.
+    window.location.href = `mailto:${s.contact_email}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+    setContactNotice('Your email application should open with your message ready to send.');
+    form.reset();
+  }
+
   useGSAP(() => {
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-    gsap.utils.toArray<HTMLElement>('.gsap-reveal').forEach(el => {
-      gsap.from(el, {autoAlpha:0, y:24, duration:1.15, ease:'power4.out', clearProps:'opacity,visibility,transform',
-        scrollTrigger: {trigger:el,start:'top 87%',once:true}});
-    });
-    const hero = main.current?.querySelector('.hero-parallax');
-    if (hero) gsap.fromTo(hero,{scale:1.035,yPercent:0},{scale:1.09,yPercent:8,ease:'none',scrollTrigger:{trigger:'#top',start:'top top',end:'bottom top',scrub:0.8}});
-    gsap.utils.toArray<HTMLElement>('.gsap-media-frame').forEach((frame) => {
-      const fromX = frame.classList.contains('gsap-media-frame--left') ? -22 : 22;
-      gsap.fromTo(frame,{clipPath:'inset(8% 5% 8% 5% round 18px)',x:fromX},{clipPath:'inset(0% 0% 0% 0% round 18px)',x:0,duration:1.3,ease:'power3.out',scrollTrigger:{trigger:frame,start:'top 82%',once:true}});
-    });
-  },{scope:main,dependencies:[data],revertOnUpdate:true});
+    const motion = gsap.matchMedia();
+
+    motion.add(
+      {
+        reduce: '(prefers-reduced-motion: reduce)',
+        desktop: '(min-width: 768px)',
+        mobile: '(max-width: 767px)',
+      },
+      (context) => {
+        const conditions = context.conditions as { reduce: boolean; desktop: boolean; mobile: boolean };
+        if (conditions.reduce) return;
+
+        // Reveal only the elements already selected in the page markup.
+        // Short travel and quick completion keep scrolling in the visitor's control.
+        gsap.utils.toArray<HTMLElement>('.gsap-reveal').forEach((element) => {
+          gsap.fromTo(
+            element,
+            { autoAlpha: 0, y: conditions.mobile ? 12 : 16 },
+            {
+              autoAlpha: 1,
+              y: 0,
+              duration: conditions.mobile ? 0.68 : 0.82,
+              ease: 'power3.out',
+              clearProps: 'opacity,visibility,transform',
+              scrollTrigger: {
+                trigger: element,
+                start: 'top 91%',
+                once: true,
+                fastScrollEnd: true,
+              },
+            },
+          );
+        });
+
+        // Keep the hero atmosphere very restrained and remove scrub-heavy movement.
+        const hero = main.current?.querySelector<HTMLElement>('.hero-parallax');
+        if (hero && conditions.desktop) {
+          gsap.fromTo(
+            hero,
+            { scale: 1.025 },
+            {
+              scale: 1.065,
+              ease: 'none',
+              scrollTrigger: {
+                trigger: '#top',
+                start: 'top top',
+                end: 'bottom top',
+                scrub: 0.25,
+              },
+            },
+          );
+        }
+
+        // Image masks reveal in place; no sideways slide or oversized movement.
+        gsap.utils.toArray<HTMLElement>('.gsap-media-frame').forEach((frame) => {
+          gsap.fromTo(
+            frame,
+            { clipPath: 'inset(4% 2% 4% 2% round 18px)' },
+            {
+              clipPath: 'inset(0% 0% 0% 0% round 18px)',
+              duration: conditions.mobile ? 0.8 : 1,
+              ease: 'power3.out',
+              scrollTrigger: {
+                trigger: frame,
+                start: 'top 88%',
+                once: true,
+                fastScrollEnd: true,
+              },
+            },
+          );
+        });
+      },
+    );
+
+    return () => motion.revert();
+  }, { scope: main, dependencies: [data], revertOnUpdate: true });
 
   return <div ref={main} className="min-h-screen overflow-x-clip bg-background font-sans text-foreground antialiased">
     <header className={`fixed inset-x-0 top-0 z-50 transition-all duration-500 ${y>40?'border-b border-border bg-background/90 py-3 text-foreground shadow-sm backdrop-blur-xl':'py-6 text-white'}`}>
       <div className="mx-auto flex max-w-7xl items-center justify-between gap-3 px-5 md:px-6">
         <a href="#top" aria-label="Home" onClick={()=>setMobileOpen(false)} className="font-display text-[1.45rem] tracking-tight sm:text-2xl">{first} <span className="italic text-foreground/75">{rest.join(' ')}</span></a>
         <nav aria-label="Main navigation" className="hidden gap-7 text-sm md:flex">
-          {nav.map(([label,id])=><a key={id} href={`#${id}`} className="transition-opacity hover:opacity-70">{label}</a>)}
+          {nav.map(([label,id])=><a key={id} href={`#${id}`} className="nav-link transition-opacity hover:opacity-70">{label}</a>)}
         </nav>
         <div className="flex items-center gap-2 sm:gap-3">
           <ThemeToggle />
@@ -135,7 +230,7 @@ export default function PublicSite({data}: {data: SiteData}) {
           <button type="button" className="flex h-10 w-10 items-center justify-center rounded-full border border-current/20 md:hidden" aria-label={mobileOpen?'Close navigation':'Open navigation'} aria-expanded={mobileOpen} onClick={()=>setMobileOpen(v=>!v)}>{mobileOpen?<X size={20}/>:<Menu size={20}/>}</button>
         </div>
       </div>
-      {mobileOpen && <nav aria-label="Mobile navigation" className="mt-3 flex flex-col gap-1 border-t border-border bg-background px-6 py-3 text-foreground shadow-xl md:hidden">
+      {mobileOpen && <nav aria-label="Mobile navigation" className="mobile-menu-enter mt-3 flex flex-col gap-1 border-t border-border bg-background px-6 py-3 text-foreground shadow-xl md:hidden">
         {nav.map(([label,id])=><a key={id} href={`#${id}`} className="rounded-xl px-3 py-3 text-sm hover:bg-card" onClick={()=>setMobileOpen(false)}>{label}</a>)}
         <a href="#connect" className="rounded-xl bg-white px-3 py-3 text-center text-sm font-semibold text-[#252729] sm:hidden" onClick={()=>setMobileOpen(false)}>Get in touch</a>
       </nav>}
@@ -193,47 +288,45 @@ export default function PublicSite({data}: {data: SiteData}) {
       {partners.length>0&&<div className="flex overflow-hidden"><div className="marquee flex shrink-0 gap-16 pr-16">{[...partners,...partners,...partners,...partners].map((p,i)=><span key={`${p.id}-${i}`} className="whitespace-nowrap font-display text-4xl text-foreground/70 md:text-5xl">{safeExternalLink(p.url)?<a href={safeExternalLink(p.url)!} rel="noopener noreferrer" target="_blank" className="hover:text-primary">{p.name}</a>:p.name}<span className="ml-16 text-primary">✦</span></span>)}</div></div>}
     </section>
 
-    <section id="connect" className="section-target relative isolate overflow-hidden px-6 py-24 md:py-32">
-      <img src={getImage('connect','/images/feeding.jpg')} alt={sectionImage(data,'connect')?.alt_text || ''} loading="lazy" className="absolute inset-0 -z-20 h-full w-full object-cover opacity-20"/>
-      <div className="absolute inset-0 -z-10 bg-fade"/>
-      <div className="gsap-reveal mx-auto max-w-6xl">
-        <div className="mx-auto max-w-3xl text-center">
-          <p className="text-xs font-medium uppercase tracking-[.3em] text-muted-foreground">Get in touch</p>
-          <h2 className="mt-5 font-display text-5xl leading-[1.08] md:text-7xl">
-            {connect?.heading && connect.heading !== 'Every meal is a message of hope.' ? connect.heading : "Let's start a conversation."}
-          </h2>
-          <p className="mx-auto mt-6 max-w-2xl text-base leading-8 text-muted-foreground md:text-lg">
-            {connect?.description && connect.description !== 'Partner with the Melody Gaius Foundation to reach more children and families.'
-              ? connect.description
-              : 'Have a question, want to collaborate, or learn more about the work? Choose the easiest way to reach out. We would be glad to hear from you.'}
-          </p>
+    <section id="connect" className="section-target relative overflow-hidden px-6 py-24 md:py-32">
+      <img src={getImage('connect','/images/feeding.jpg')} alt={sectionImage(data,'connect')?.alt_text || ''} loading="lazy" className="absolute inset-0 h-full w-full object-cover opacity-[0.12]"/>
+      <div className="absolute inset-0 bg-fade"/>
+      <div className="relative mx-auto grid max-w-7xl gap-12 lg:grid-cols-[0.85fr_1.15fr] lg:items-start lg:gap-20">
+        <div className="gsap-reveal pt-2 text-left">
+          <p className="text-xs uppercase tracking-[.35em] text-primary">{connect?.eyebrow || 'Get in touch'}</p>
+          <h2 className="mt-5 max-w-xl font-display text-5xl leading-tight md:text-7xl">{connect?.heading || "Let's start a conversation."}</h2>
+          <p className="mt-6 max-w-lg text-lg leading-relaxed text-muted-foreground">{connect?.description || 'Have a question, want to collaborate, or learn more about the work? Send a message using the form and we will be glad to hear from you.'}</p>
+          {s.contact_email && <a href={`mailto:${s.contact_email}`} className="motion-link mt-8 inline-flex items-center gap-2 text-sm text-foreground underline decoration-primary underline-offset-8">{s.contact_email}<ArrowUpRight size={16}/></a>}
         </div>
 
-        <div className="mx-auto mt-12 grid max-w-4xl gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {(() => {
-            const whatsapp = safeExternalLink(publishedSocials.find(l => l.platform.trim().toLowerCase() === 'whatsapp')?.url || '');
-            const instagram = safeExternalLink(publishedSocials.find(l => l.platform.trim().toLowerCase() === 'instagram')?.url || '');
-            const email = s.contact_email?.trim();
-            return <>
-              {whatsapp && <a href={whatsapp} target="_blank" rel="noopener noreferrer" className="group flex min-h-36 items-center gap-4 rounded-2xl border border-white/15 bg-background/75 p-6 text-left backdrop-blur-md transition-all duration-300 hover:-translate-y-1 hover:border-white/40 hover:bg-background/90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white">
-                <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full border border-current/15"><WhatsAppIcon size={23}/></span>
-                <span className="min-w-0 flex-1"><span className="block text-lg font-semibold">WhatsApp</span><span className="mt-1 block text-sm text-muted-foreground">Send a direct message</span></span>
-                <ArrowUpRight size={19} className="shrink-0 transition-transform duration-300 group-hover:translate-x-1 group-hover:-translate-y-1"/>
-              </a>}
-              {email && <a href={`mailto:${email}`} className="group flex min-h-36 items-center gap-4 rounded-2xl border border-white/15 bg-background/75 p-6 text-left backdrop-blur-md transition-all duration-300 hover:-translate-y-1 hover:border-white/40 hover:bg-background/90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white">
-                <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full border border-current/15"><Mail size={22}/></span>
-                <span className="min-w-0 flex-1"><span className="block text-lg font-semibold">Email</span><span className="mt-1 block break-all text-sm text-muted-foreground">{email}</span></span>
-                <ArrowUpRight size={19} className="shrink-0 transition-transform duration-300 group-hover:translate-x-1 group-hover:-translate-y-1"/>
-              </a>}
-              {instagram && <a href={instagram} target="_blank" rel="noopener noreferrer" className="group flex min-h-36 items-center gap-4 rounded-2xl border border-white/15 bg-background/75 p-6 text-left backdrop-blur-md transition-all duration-300 hover:-translate-y-1 hover:border-white/40 hover:bg-background/90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white">
-                <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full border border-current/15"><Instagram size={22}/></span>
-                <span className="min-w-0 flex-1"><span className="block text-lg font-semibold">Instagram</span><span className="mt-1 block text-sm text-muted-foreground">Connect with the foundation</span></span>
-                <ArrowUpRight size={19} className="shrink-0 transition-transform duration-300 group-hover:translate-x-1 group-hover:-translate-y-1"/>
-              </a>}
-            </>;
-          })()}
-        </div>
-        <p className="mt-7 text-center text-xs text-muted-foreground">Choose whichever contact method is most convenient for you.</p>
+        <form onSubmit={handleContactSubmit} className="gsap-reveal rounded-2xl border border-border bg-card/90 p-6 shadow-2xl backdrop-blur-md sm:p-8">
+          <div className="grid gap-5 sm:grid-cols-2">
+            <div>
+              <label htmlFor="contact-name" className="admin-label">Full name</label>
+              <input id="contact-name" name="name" type="text" autoComplete="name" required maxLength={120} placeholder="Your full name" className="admin-input" />
+            </div>
+            <div>
+              <label htmlFor="contact-phone" className="admin-label">Phone number</label>
+              <input id="contact-phone" name="phone" type="tel" autoComplete="tel" maxLength={40} placeholder="Your phone number" className="admin-input" />
+            </div>
+            <div className="sm:col-span-2">
+              <label htmlFor="contact-email" className="admin-label">Email address</label>
+              <input id="contact-email" name="email" type="email" autoComplete="email" required maxLength={254} placeholder="you@example.com" className="admin-input" />
+            </div>
+            <div className="sm:col-span-2">
+              <label htmlFor="contact-message" className="admin-label">Your message</label>
+              <textarea id="contact-message" name="message" required rows={6} maxLength={5000} placeholder="Tell us how we can help..." className="admin-input min-h-36 resize-y" />
+            </div>
+          </div>
+          <div className="mt-6 flex flex-col items-start gap-4 sm:flex-row sm:items-center sm:justify-between">
+            <p className="max-w-sm text-xs leading-relaxed text-muted-foreground">Your details will be included in the message addressed to the foundation.</p>
+            <button type="submit" disabled={!s.contact_email} className="admin-button admin-primary min-w-40 px-6 py-3">
+              Send message <ArrowUpRight size={16}/>
+            </button>
+          </div>
+          {!s.contact_email && <p className="mt-4 text-sm text-amber-600">The foundation's contact email needs to be added in the admin dashboard before this form can be used.</p>}
+          {contactNotice && <p role="status" aria-live="polite" className="mt-4 text-sm text-muted-foreground">{contactNotice}</p>}
+        </form>
       </div>
     </section>
 
