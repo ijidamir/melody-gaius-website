@@ -20,16 +20,16 @@ function useScrollY() {
   return scroll;
 }
 
-function ThemeToggle({ initial }: {initial:'light'|'dark'}) {
-  const [theme, setTheme] = useState<'light'|'dark'>(initial);
+function ThemeToggle() {
+  const [theme, setTheme] = useState<'light'|'dark'>('dark');
   useEffect(() => {
     try {
       const stored = localStorage.getItem('melody-theme');
-      const resolved = stored === 'dark' || stored === 'light' ? stored : initial;
+      const resolved = stored === 'light' ? 'light' : 'dark';
       document.documentElement.classList.toggle('light', resolved === 'light');
       setTheme(resolved);
-    } catch { document.documentElement.classList.toggle('light', initial === 'light'); }
-  },[initial]);
+    } catch { document.documentElement.classList.remove('light'); setTheme('dark'); }
+  },[]);
   function toggle() {
     const next = theme === 'dark' ? 'light' : 'dark';
     setTheme(next); document.documentElement.classList.toggle('light',next==='light');
@@ -111,29 +111,33 @@ export default function PublicSite({data}: {data: SiteData}) {
   useGSAP(() => {
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     gsap.utils.toArray<HTMLElement>('.gsap-reveal').forEach(el => {
-      gsap.from(el, {opacity:0, y:38, duration:.95, ease:'power3.out', clearProps:'opacity,transform',
+      gsap.from(el, {autoAlpha:0, y:24, duration:1.15, ease:'power4.out', clearProps:'opacity,visibility,transform',
         scrollTrigger: {trigger:el,start:'top 87%',once:true}});
     });
     const hero = main.current?.querySelector('.hero-parallax');
-    if (hero) gsap.fromTo(hero,{scale:1.06,yPercent:0},{scale:1.12,yPercent:15,ease:'none',scrollTrigger:{trigger:'#top',start:'top top',end:'bottom top',scrub:true}});
+    if (hero) gsap.fromTo(hero,{scale:1.035,yPercent:0},{scale:1.09,yPercent:8,ease:'none',scrollTrigger:{trigger:'#top',start:'top top',end:'bottom top',scrub:0.8}});
+    gsap.utils.toArray<HTMLElement>('.gsap-media-frame').forEach((frame) => {
+      const fromX = frame.classList.contains('gsap-media-frame--left') ? -22 : 22;
+      gsap.fromTo(frame,{clipPath:'inset(8% 5% 8% 5% round 18px)',x:fromX},{clipPath:'inset(0% 0% 0% 0% round 18px)',x:0,duration:1.3,ease:'power3.out',scrollTrigger:{trigger:frame,start:'top 82%',once:true}});
+    });
   },{scope:main,dependencies:[data],revertOnUpdate:true});
 
   return <div ref={main} className="min-h-screen overflow-x-clip bg-background font-sans text-foreground antialiased">
     <header className={`fixed inset-x-0 top-0 z-50 transition-all duration-500 ${y>40?'border-b border-border bg-background/90 py-3 text-foreground shadow-sm backdrop-blur-xl':'py-6 text-white'}`}>
       <div className="mx-auto flex max-w-7xl items-center justify-between gap-3 px-5 md:px-6">
-        <a href="#top" aria-label="Home" onClick={()=>setMobileOpen(false)} className="font-display text-[1.45rem] tracking-tight sm:text-2xl">{first} <span className="italic text-gold">{rest.join(' ')}</span></a>
+        <a href="#top" aria-label="Home" onClick={()=>setMobileOpen(false)} className="font-display text-[1.45rem] tracking-tight sm:text-2xl">{first} <span className="italic text-foreground/75">{rest.join(' ')}</span></a>
         <nav aria-label="Main navigation" className="hidden gap-7 text-sm md:flex">
           {nav.map(([label,id])=><a key={id} href={`#${id}`} className="transition-opacity hover:opacity-70">{label}</a>)}
         </nav>
         <div className="flex items-center gap-2 sm:gap-3">
-          <ThemeToggle initial={s.default_theme} />
-          <a href="#connect" className="hidden rounded-full bg-gold px-5 py-2.5 text-sm font-semibold text-[#2a2116] transition-transform hover:scale-105 sm:block">Support the work</a>
+          <ThemeToggle />
+          <a href="#connect" className="hidden rounded-full bg-white px-5 py-2.5 text-sm font-semibold text-[#252729] transition-all duration-500 hover:-translate-y-0.5 hover:bg-white/90 sm:block">Get in touch</a>
           <button type="button" className="flex h-10 w-10 items-center justify-center rounded-full border border-current/20 md:hidden" aria-label={mobileOpen?'Close navigation':'Open navigation'} aria-expanded={mobileOpen} onClick={()=>setMobileOpen(v=>!v)}>{mobileOpen?<X size={20}/>:<Menu size={20}/>}</button>
         </div>
       </div>
       {mobileOpen && <nav aria-label="Mobile navigation" className="mt-3 flex flex-col gap-1 border-t border-border bg-background px-6 py-3 text-foreground shadow-xl md:hidden">
         {nav.map(([label,id])=><a key={id} href={`#${id}`} className="rounded-xl px-3 py-3 text-sm hover:bg-card" onClick={()=>setMobileOpen(false)}>{label}</a>)}
-        <a href="#connect" className="rounded-xl bg-gold px-3 py-3 text-center text-sm font-semibold text-[#2a2116] sm:hidden" onClick={()=>setMobileOpen(false)}>Support the work</a>
+        <a href="#connect" className="rounded-xl bg-white px-3 py-3 text-center text-sm font-semibold text-[#252729] sm:hidden" onClick={()=>setMobileOpen(false)}>Get in touch</a>
       </nav>}
     </header>
 
@@ -141,7 +145,7 @@ export default function PublicSite({data}: {data: SiteData}) {
       <img src={getImage('hero','/images/hero.jpg')} alt={sectionImage(data,'hero')?.alt_text || s.name} className="hero-parallax absolute inset-0 h-full w-full object-cover object-[30%_20%]" fetchPriority="high" />
       <div className="hero-layer absolute inset-0" />
       <div className="relative mx-auto w-full max-w-7xl px-6 pb-20 pt-44 hero-shadow sm:pb-24">
-        <p className="text-xs uppercase tracking-[.26em] text-[#e1be7a] sm:tracking-[.35em]">{s.tagline}</p>
+        <p className="text-xs uppercase tracking-[.26em] text-white/75 sm:tracking-[.35em]">{s.tagline}</p>
         <h1 className="mt-6 max-w-5xl font-display text-[clamp(3.9rem,10vw,8.5rem)] leading-[.97] tracking-tight"><RichHeading text={s.mission} focus="feeding" /></h1>
         <div className="mt-10 flex flex-col gap-8 md:flex-row md:items-end md:justify-between">
           <p className="max-w-md text-base leading-relaxed text-white/75 md:text-lg">{s.intro}</p>
@@ -160,8 +164,8 @@ export default function PublicSite({data}: {data: SiteData}) {
     </div></section>
 
     <section id="story" className="section-target mx-auto grid max-w-7xl gap-16 px-6 py-24 md:grid-cols-2 md:py-32">
-      <div className="md:sticky md:top-28 md:h-fit"><p className="text-xs uppercase tracking-[.35em] text-primary">{story?.eyebrow || 'Her story'}</p><h2 className="mt-6 font-display text-5xl leading-tight md:text-7xl"><RichHeading text={story?.heading || 'Faith, food & healing.'} focus="&" /></h2>
-        <div className="mt-10 overflow-hidden rounded-2xl"><img src={getImage('story','/images/counsel.jpg')} alt={sectionImage(data,'story')?.alt_text || 'Counseling session'} loading="lazy" className="aspect-[4/3] w-full object-cover transition-transform duration-[1.5s] hover:scale-105" /></div>
+      <div className="md:sticky md:top-28 md:h-fit gsap-reveal"><p className="text-xs uppercase tracking-[.35em] text-primary">{story?.eyebrow || 'Her story'}</p><h2 className="mt-6 font-display text-5xl leading-tight md:text-7xl"><RichHeading text={story?.heading || 'Faith, food & healing.'} focus="&" /></h2>
+        <div className="gsap-media-frame gsap-media-frame--left mt-10 overflow-hidden rounded-2xl"><img src={getImage('story','/images/counsel.jpg')} alt={sectionImage(data,'story')?.alt_text || 'Counseling session'} loading="lazy" className="aspect-[4/3] w-full object-cover transition-transform duration-[1.5s] hover:scale-105" /></div>
       </div>
       <div className="space-y-16 md:space-y-20 md:pt-40">{[[sectionBySlug(data,'story_about')?.heading||'About',s.about],[sectionBySlug(data,'story_recognition')?.heading||'Recognition',s.recognition],[sectionBySlug(data,'story_counseling')?.heading||'Counseling',s.counseling]].map(([title,body],i)=><div key={title} className="gsap-reveal"><span className="font-display text-xl italic text-primary">0{i+1}</span><h3 className="mt-2 font-display text-4xl">{title}</h3><p className="mt-5 text-lg leading-relaxed text-muted-foreground">{body}</p></div>)}</div>
     </section>
@@ -169,7 +173,7 @@ export default function PublicSite({data}: {data: SiteData}) {
     <section id="impact" className="section-target relative px-6 pb-28 md:pb-32"><div className="mx-auto max-w-7xl">
       <div className="gsap-reveal mb-16 flex flex-col justify-between gap-6 md:flex-row md:items-end"><h2 className="font-display text-5xl md:text-7xl"><RichHeading text={impact?.heading || 'Regional impact'} focus="impact" /></h2><p className="max-w-sm text-muted-foreground">{impact?.description}</p></div>
       <div className="space-y-8">{outreach.map((o,i)=>{const m = assetById(data,o.media_id);return <article key={o.id} className="relative overflow-hidden rounded-3xl border border-border bg-card shadow-2xl md:sticky" style={{top:`${96+i*18}px`}}><div className="grid md:grid-cols-2">
-        <div className="relative h-72 md:h-[480px]"><img src={m?.url || '/images/feeding.jpg'} alt={m?.alt_text || o.title} loading="lazy" className="h-full w-full object-cover" /><span className="absolute left-5 top-5 rounded-full bg-black/65 px-4 py-1.5 text-xs uppercase tracking-widest text-white backdrop-blur">{o.location}</span></div>
+        <div className="gsap-media-frame gsap-media-frame--right relative h-72 overflow-hidden md:h-[480px]"><img src={m?.url || '/images/feeding.jpg'} alt={m?.alt_text || o.title} loading="lazy" className="h-full w-full object-cover" /><span className="absolute left-5 top-5 rounded-full bg-black/65 px-4 py-1.5 text-xs uppercase tracking-widest text-white backdrop-blur">{o.location}</span></div>
         <div className="flex flex-col justify-between p-8 md:p-12"><div>{o.date_label && <p className="text-sm text-primary">{o.date_label}</p>}<h3 className="mt-3 font-display text-4xl leading-tight md:text-5xl">{o.title}</h3><p className="mt-5 text-lg leading-relaxed text-muted-foreground">{o.description}</p></div><p className="mt-10 font-display text-4xl text-gold md:text-5xl">{o.stat}</p></div>
       </div></article>})}</div>
     </div></section>
@@ -198,8 +202,10 @@ export default function PublicSite({data}: {data: SiteData}) {
     <footer className="border-t border-border px-6 py-10 sm:py-12">
       <div className="mx-auto grid max-w-7xl gap-7 text-center text-sm text-muted-foreground lg:grid-cols-[1fr_auto] lg:text-left">
         <div>
-          <span className="font-display text-2xl text-foreground">{s.name}</span>
-          <p className="mt-2">© {new Date().getFullYear()} · {s.footer_location || 'Taraba State, Nigeria'}</p>
+          <a href="#top" className="font-display text-2xl text-foreground">{s.name}</a>
+          <p className="mt-2 max-w-sm text-sm">{s.tagline}</p>
+          <p className="mt-3 text-xs">© {new Date().getFullYear()} {s.name}. All rights reserved.</p>
+          <p className="mt-1 text-xs">{s.footer_location || 'Nigeria'}</p>
         </div>
         <div className="flex flex-col items-center gap-5 lg:items-end">
           <nav aria-label="Footer navigation" className="flex flex-wrap justify-center gap-x-5 gap-y-3 sm:gap-x-7">
@@ -227,8 +233,8 @@ function Care({ programs, data, title, eyebrow }: {programs: Program[];data:Site
     const observer=new IntersectionObserver(entries=>entries.forEach(e=>{if(e.isIntersecting)setActive(Number((e.target as HTMLElement).dataset.i));}),{rootMargin:'-43% 0px -43% 0px'});
     refs.current.forEach(el=>el&&observer.observe(el));return()=>observer.disconnect();
   },[programs.length]);
-  return <section id="care" className="section-target bg-card"><div className="mx-auto grid max-w-7xl gap-12 px-6 py-28 md:grid-cols-2 md:py-32"><div className="md:sticky md:top-0 md:flex md:h-screen md:items-center"><div className="relative aspect-[4/5] w-full overflow-hidden rounded-3xl">
+  return <section id="care" className="section-target bg-card"><div className="mx-auto grid max-w-7xl gap-12 px-6 py-28 md:grid-cols-2 md:py-32"><div className="md:sticky md:top-0 md:flex md:h-screen md:items-center"><div className="relative aspect-[4/5] w-full overflow-hidden rounded-3xl image-frame">
     {programs.map((p,i)=>{const img=assetById(data,p.media_id);return <img key={p.id} src={img?.url||'/images/counsel.jpg'} alt={img?.alt_text||p.title} loading="lazy" className="absolute inset-0 h-full w-full object-cover transition-all duration-1000" style={{opacity:active===i?1:0,transform:active===i?'scale(1)':'scale(1.1)'}}/>;})}
-    <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/75 to-transparent p-8"><p className="text-xs uppercase tracking-[.35em] text-[#e1be7a]">{eyebrow}</p></div>
+    <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/75 to-transparent p-8"><p className="text-xs uppercase tracking-[.35em] text-white/80">{eyebrow}</p></div>
   </div></div><div><h2 className="font-display text-5xl md:text-7xl"><RichHeading text={title} focus="plate" /></h2>{programs.map((p,i)=><div key={p.id} data-i={i} ref={el=>{refs.current[i]=el;}} className={`flex min-h-[45vh] flex-col justify-center border-l-2 pl-8 transition-all duration-700 md:min-h-[60vh] ${active===i?'border-primary opacity-100':'border-border opacity-40'}`}><span className="font-display text-6xl italic text-primary">0{i+1}</span><h3 className="mt-4 font-display text-4xl md:text-5xl">{p.title}</h3><p className="mt-5 max-w-md text-lg text-muted-foreground">{p.description}</p></div>)}</div></div></section>;
 }
