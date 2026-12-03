@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import { Instagram, Facebook, Linkedin, Youtube, Globe, Sun, Moon, Menu, X, ArrowUpRight, Play } from 'lucide-react';
+import { Instagram, Facebook, Linkedin, Youtube, Globe, Sun, Moon, Menu, X, ArrowUpRight, Play, Mail } from 'lucide-react';
 import { gsap } from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { useGSAP } from '@gsap/react';
@@ -193,9 +193,47 @@ export default function PublicSite({data}: {data: SiteData}) {
       {partners.length>0&&<div className="flex overflow-hidden"><div className="marquee flex shrink-0 gap-16 pr-16">{[...partners,...partners,...partners,...partners].map((p,i)=><span key={`${p.id}-${i}`} className="whitespace-nowrap font-display text-4xl text-foreground/70 md:text-5xl">{safeExternalLink(p.url)?<a href={safeExternalLink(p.url)!} rel="noopener noreferrer" target="_blank" className="hover:text-primary">{p.name}</a>:p.name}<span className="ml-16 text-primary">✦</span></span>)}</div></div>}
     </section>
 
-    <section id="connect" className="section-target relative overflow-hidden px-6 py-32 text-center md:py-40"><img src={getImage('connect','/images/feeding.jpg')} alt={sectionImage(data,'connect')?.alt_text || ''} loading="lazy" className="absolute inset-0 h-full w-full object-cover opacity-25"/><div className="absolute inset-0 bg-fade"/>
-      <div className="gsap-reveal relative mx-auto max-w-3xl"><h2 className="font-display text-5xl leading-tight md:text-7xl"><RichHeading text={connect?.heading || 'Every meal is a message of hope.'} focus="message of hope" /></h2><p className="mx-auto mt-6 max-w-xl text-lg text-muted-foreground">{connect?.description}</p>
-        <div className="mt-10 flex flex-wrap justify-center gap-3">{s.contact_email&&<a href={`mailto:${s.contact_email}`} className="pill pill-gold">Get in touch</a>}{heroLinks.map(l=>safeExternalLink(l.url)&&<a key={l.id} href={safeExternalLink(l.url)!} target="_blank" rel="noopener noreferrer" className="pill admin-secondary">Visit {l.label} ↗</a>)}</div>
+    <section id="connect" className="section-target relative isolate overflow-hidden px-6 py-24 md:py-32">
+      <img src={getImage('connect','/images/feeding.jpg')} alt={sectionImage(data,'connect')?.alt_text || ''} loading="lazy" className="absolute inset-0 -z-20 h-full w-full object-cover opacity-20"/>
+      <div className="absolute inset-0 -z-10 bg-fade"/>
+      <div className="gsap-reveal mx-auto max-w-6xl">
+        <div className="mx-auto max-w-3xl text-center">
+          <p className="text-xs font-medium uppercase tracking-[.3em] text-muted-foreground">Get in touch</p>
+          <h2 className="mt-5 font-display text-5xl leading-[1.08] md:text-7xl">
+            {connect?.heading && connect.heading !== 'Every meal is a message of hope.' ? connect.heading : "Let's start a conversation."}
+          </h2>
+          <p className="mx-auto mt-6 max-w-2xl text-base leading-8 text-muted-foreground md:text-lg">
+            {connect?.description && connect.description !== 'Partner with the Melody Gaius Foundation to reach more children and families.'
+              ? connect.description
+              : 'Have a question, want to collaborate, or learn more about the work? Choose the easiest way to reach out. We would be glad to hear from you.'}
+          </p>
+        </div>
+
+        <div className="mx-auto mt-12 grid max-w-4xl gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          {(() => {
+            const whatsapp = safeExternalLink(publishedSocials.find(l => l.platform.trim().toLowerCase() === 'whatsapp')?.url || '');
+            const instagram = safeExternalLink(publishedSocials.find(l => l.platform.trim().toLowerCase() === 'instagram')?.url || '');
+            const email = s.contact_email?.trim();
+            return <>
+              {whatsapp && <a href={whatsapp} target="_blank" rel="noopener noreferrer" className="group flex min-h-36 items-center gap-4 rounded-2xl border border-white/15 bg-background/75 p-6 text-left backdrop-blur-md transition-all duration-300 hover:-translate-y-1 hover:border-white/40 hover:bg-background/90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white">
+                <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full border border-current/15"><WhatsAppIcon size={23}/></span>
+                <span className="min-w-0 flex-1"><span className="block text-lg font-semibold">WhatsApp</span><span className="mt-1 block text-sm text-muted-foreground">Send a direct message</span></span>
+                <ArrowUpRight size={19} className="shrink-0 transition-transform duration-300 group-hover:translate-x-1 group-hover:-translate-y-1"/>
+              </a>}
+              {email && <a href={`mailto:${email}`} className="group flex min-h-36 items-center gap-4 rounded-2xl border border-white/15 bg-background/75 p-6 text-left backdrop-blur-md transition-all duration-300 hover:-translate-y-1 hover:border-white/40 hover:bg-background/90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white">
+                <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full border border-current/15"><Mail size={22}/></span>
+                <span className="min-w-0 flex-1"><span className="block text-lg font-semibold">Email</span><span className="mt-1 block break-all text-sm text-muted-foreground">{email}</span></span>
+                <ArrowUpRight size={19} className="shrink-0 transition-transform duration-300 group-hover:translate-x-1 group-hover:-translate-y-1"/>
+              </a>}
+              {instagram && <a href={instagram} target="_blank" rel="noopener noreferrer" className="group flex min-h-36 items-center gap-4 rounded-2xl border border-white/15 bg-background/75 p-6 text-left backdrop-blur-md transition-all duration-300 hover:-translate-y-1 hover:border-white/40 hover:bg-background/90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white">
+                <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full border border-current/15"><Instagram size={22}/></span>
+                <span className="min-w-0 flex-1"><span className="block text-lg font-semibold">Instagram</span><span className="mt-1 block text-sm text-muted-foreground">Connect with the foundation</span></span>
+                <ArrowUpRight size={19} className="shrink-0 transition-transform duration-300 group-hover:translate-x-1 group-hover:-translate-y-1"/>
+              </a>}
+            </>;
+          })()}
+        </div>
+        <p className="mt-7 text-center text-xs text-muted-foreground">Choose whichever contact method is most convenient for you.</p>
       </div>
     </section>
 
