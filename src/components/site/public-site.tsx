@@ -457,9 +457,9 @@ export default function PublicSite({data}: {data: SiteData}) {
 
     <footer className="border-t border-border px-6 py-10 sm:py-12">
       <div className="mx-auto grid max-w-7xl gap-7 text-center text-sm text-muted-foreground lg:grid-cols-[1fr_auto] lg:text-left">
-        <div>
+        <div >
           <a href="#top" className="font-display text-2xl text-foreground">{s.name}</a>
-          <p className="mt-2 max-w-sm text-sm">{s.tagline}</p>
+          <p className="mt-2   text-sm">{s.tagline}</p>
           <p className="mt-3 text-xs">© {new Date().getFullYear()} {s.name}. All rights reserved.</p>
           <p className="mt-1 text-xs">{s.footer_location || 'Nigeria'}</p>
         </div>
