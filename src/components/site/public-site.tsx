@@ -193,26 +193,61 @@ export default function PublicSite({data}: {data: SiteData}) {
           );
         }
 
-        // Impact cards enter in small batches, creating a restrained stagger
-        // without making visitors wait for a long sequence while scrolling.
-        ScrollTrigger.batch('.gsap-impact-card', {
-          start: 'top 91%',
-          once: true,
-          interval: 0.12,
-          batchMax: conditions.mobile ? 2 : 4,
-          onEnter: (batch) => gsap.fromTo(
-            batch,
-            { autoAlpha: 0, y: conditions.mobile ? 12 : 18 },
-            {
+        // Regional Impact: set cards hidden before their individual scroll
+        // triggers fire, then reveal visible cards in a short staggered batch.
+        const impactCards = gsap.utils.toArray<HTMLElement>('.gsap-impact-card');
+        if (impactCards.length) {
+          gsap.set(impactCards, { autoAlpha: 0, y: conditions.mobile ? 18 : 24 });
+          ScrollTrigger.batch(impactCards, {
+            start: 'top 88%',
+            once: true,
+            interval: 0.14,
+            batchMax: conditions.mobile ? 2 : 4,
+            onEnter: (batch) => gsap.to(batch, {
               autoAlpha: 1,
               y: 0,
-              duration: conditions.mobile ? 0.62 : 0.76,
-              stagger: 0.1,
+              duration: conditions.mobile ? 0.72 : 0.84,
+              stagger: conditions.mobile ? 0.1 : 0.13,
               ease: 'power3.out',
-              overwrite: true,
+              overwrite: 'auto',
               clearProps: 'opacity,visibility,transform',
-            },
-          ),
+            }),
+          });
+        }
+
+        // Beyond the Plate: each combined image-and-copy card has its own
+        // trigger, so it reveals only as the visitor reaches that story.
+        gsap.utils.toArray<HTMLElement>('.gsap-care-card').forEach((card) => {
+          const media = card.querySelector<HTMLElement>('.care-card-media');
+          const copy = card.querySelector<HTMLElement>('.care-card-copy');
+          const timeline = gsap.timeline({ paused: true });
+          timeline.fromTo(
+            card,
+            { autoAlpha: 0, y: conditions.mobile ? 18 : 26 },
+            { autoAlpha: 1, y: 0, duration: 0.78, ease: 'power3.out' },
+          );
+          if (media) {
+            timeline.fromTo(
+              media,
+              { clipPath: 'inset(4% 2% 4% 2%)' },
+              { clipPath: 'inset(0% 0% 0% 0%)', duration: 0.82, ease: 'power3.out' },
+              0.08,
+            );
+          }
+          if (copy) {
+            timeline.fromTo(
+              copy,
+              { autoAlpha: 0, y: 14 },
+              { autoAlpha: 1, y: 0, duration: 0.64, ease: 'power3.out' },
+              0.16,
+            );
+          }
+          ScrollTrigger.create({
+            trigger: card,
+            start: 'top 84%',
+            once: true,
+            onEnter: () => timeline.play(),
+          });
         });
 
         // Image masks reveal in place; no sideways slide or oversized movement.
@@ -252,10 +287,15 @@ export default function PublicSite({data}: {data: SiteData}) {
           <button type="button" className="flex h-10 w-10 items-center justify-center rounded-full border border-current/20 md:hidden" aria-label={mobileOpen?'Close navigation':'Open navigation'} aria-expanded={mobileOpen} onClick={()=>setMobileOpen(v=>!v)}>{mobileOpen?<X size={20}/>:<Menu size={20}/>}</button>
         </div>
       </div>
-      {mobileOpen && <nav aria-label="Mobile navigation" className="mobile-menu-enter mt-3 flex flex-col gap-1 border-t border-border bg-background px-6 py-3 text-foreground shadow-xl md:hidden">
+      <nav
+        aria-label="Mobile navigation"
+        aria-hidden={!mobileOpen}
+        inert={!mobileOpen}
+        className={`mobile-menu flex flex-col gap-1 border-t border-border bg-background px-6 text-foreground shadow-xl md:hidden ${mobileOpen ? 'is-open' : ''}`}
+      >
         {nav.map(([label,id])=><a key={id} href={`#${id}`} className="rounded-xl px-3 py-3 text-sm hover:bg-card" onClick={()=>setMobileOpen(false)}>{label}</a>)}
         <a href="#connect" className="rounded-xl bg-white px-3 py-3 text-center text-sm font-semibold text-[#252729] sm:hidden" onClick={()=>setMobileOpen(false)}>Get in touch</a>
-      </nav>}
+      </nav>
     </header>
 
     <section id="top" className="relative flex min-h-[780px] min-h-screen items-end overflow-hidden text-white">
@@ -299,7 +339,7 @@ export default function PublicSite({data}: {data: SiteData}) {
             {outreach.map((o) => {
               const m = assetById(data, o.media_id);
               return (
-                <article key={o.id} className="gsap-impact-card group flex h-full flex-col overflow-hidden rounded-2xl border border-border bg-card shadow-lg transition-[border-color,transform,box-shadow] duration-500 hover:-translate-y-1 hover:border-primary/50 hover:shadow-2xl">
+                <article key={o.id} className="gsap-impact-card group flex h-full flex-col overflow-hidden rounded-2xl border border-border bg-card shadow-lg transition-[border-color,box-shadow] duration-500 hover:border-primary/50 hover:shadow-2xl">
                   <div className="relative aspect-[4/3] overflow-hidden">
                     <img src={m?.url || '/images/feeding.jpg'} alt={m?.alt_text || o.title} loading="lazy" className="h-full w-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.035]" />
                     {o.location && <span className="absolute left-4 top-4 rounded-full bg-black/65 px-3 py-1.5 text-[0.68rem] uppercase tracking-widest text-white backdrop-blur">{o.location}</span>}
@@ -416,19 +456,21 @@ function Care({ programs, data, title, eyebrow }: {programs: Program[];data:Site
         </div>
 
         {programs.length > 0 ? (
-          <div className="space-y-16 md:space-y-24">
+          <div className="space-y-8 md:space-y-12">
             {programs.map((program, index) => {
               const img = assetById(data, program.media_id);
               const imageOnRight = index % 2 === 1;
               return (
-                <article key={program.id} className={`grid items-center gap-7 md:grid-cols-2 md:gap-14 lg:gap-20 ${imageOnRight ? 'md:[&>div:first-child]:order-2' : ''}`}>
-                  <div className={`gsap-media-frame ${imageOnRight ? 'gsap-media-frame--right' : 'gsap-media-frame--left'} overflow-hidden rounded-2xl`}>
-                    <img src={img?.url || '/images/counsel.jpg'} alt={img?.alt_text || program.title} loading="lazy" className="aspect-[4/3] w-full object-cover transition-transform duration-700 ease-out hover:scale-[1.025]" />
-                  </div>
-                  <div className={`gsap-reveal py-2 ${imageOnRight ? 'md:text-right' : ''}`}>
-                    <span className="font-display text-5xl italic text-primary">{String(index + 1).padStart(2, '0')}</span>
-                    <h3 className="mt-4 font-display text-4xl leading-tight md:text-5xl">{program.title}</h3>
-                    <p className={`mt-5 max-w-xl text-lg leading-relaxed text-muted-foreground ${imageOnRight ? 'md:ml-auto' : ''}`}>{program.description}</p>
+                <article key={program.id} className="gsap-care-card relative isolate overflow-hidden rounded-3xl border border-border bg-background shadow-xl">
+                  <div className="grid md:grid-cols-2">
+                    <div className={`care-card-media relative aspect-[4/3] overflow-hidden border-b border-border md:aspect-auto md:min-h-[420px] md:border-b-0 ${imageOnRight ? 'md:order-2 md:border-l' : 'md:order-1 md:border-r'}`}>
+                      <img src={img?.url || '/images/counsel.jpg'} alt={img?.alt_text || program.title} loading="lazy" className="absolute inset-0 h-full w-full object-cover transition-transform duration-700 ease-out hover:scale-[1.025]" />
+                    </div>
+                    <div className={`care-card-copy flex flex-col justify-center px-7 py-9 sm:px-10 sm:py-12 md:min-h-[420px] md:px-12 lg:px-16 ${imageOnRight ? 'md:order-1 md:text-right' : 'md:order-2'}`}>
+                      <span className="font-display text-5xl italic text-primary">{String(index + 1).padStart(2, '0')}</span>
+                      <h3 className="mt-4 font-display text-4xl leading-tight md:text-5xl">{program.title}</h3>
+                      <p className={`mt-5 max-w-xl text-lg leading-relaxed text-muted-foreground ${imageOnRight ? 'md:ml-auto' : ''}`}>{program.description}</p>
+                    </div>
                   </div>
                 </article>
               );

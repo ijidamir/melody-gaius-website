@@ -241,3 +241,152 @@ html.light {
   }
   .gsap-reveal { opacity: 1 !important; transform: none !important; visibility: visible !important; }
 }
+
+
+/* Final motion polish: restrained, responsive interactions. */
+:root {
+  --motion-ease: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+.nav-link {
+  transition: opacity 220ms ease;
+}
+
+.mobile-menu-enter {
+  transform-origin: top;
+  animation: mobile-menu-enter 360ms var(--motion-ease) both;
+}
+
+@keyframes mobile-menu-enter {
+  from {
+    opacity: 0;
+    transform: translateY(-8px);
+    clip-path: inset(0 0 100% 0);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+    clip-path: inset(0 0 0 0);
+  }
+}
+
+/* Make existing media hover effects feel softer and less mechanical. */
+.gsap-media-frame img,
+.image-frame img {
+  transition: transform 900ms var(--motion-ease);
+}
+
+.gsap-media-frame:hover img,
+.image-frame:hover img {
+  transform: scale(1.025);
+}
+
+.pill,
+.admin-button,
+.admin-link,
+footer a,
+header a,
+header button {
+  -webkit-tap-highlight-color: transparent;
+}
+
+.pill {
+  transition-duration: 360ms;
+  transition-timing-function: var(--motion-ease);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .nav-link:hover {
+    opacity: 0.78;
+  }
+
+  .admin-button:hover:not(:disabled) {
+    transform: translateY(-1px);
+  }
+}
+
+@media (max-width: 767px) {
+  /* Avoid scroll-linked hero movement on smaller devices. */
+  .hero-parallax {
+    transform: none !important;
+  }
+
+  .gsap-media-frame {
+    will-change: auto;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mobile-menu-enter {
+    animation: none !important;
+  }
+
+  .gsap-media-frame img,
+  .image-frame img {
+    transition: none !important;
+  }
+}
+
+
+/* Smooth, accessible mobile navigation expansion. The panel stays mounted so
+   both opening and closing can complete instead of being cut off by unmounting. */
+.mobile-menu {
+  max-height: 0;
+  margin-top: 0;
+  padding-top: 0;
+  padding-bottom: 0;
+  overflow: hidden;
+  border-top-width: 0;
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transform: translateY(-9px);
+  transition:
+    max-height 680ms cubic-bezier(.22, 1, .36, 1),
+    margin-top 560ms cubic-bezier(.22, 1, .36, 1),
+    padding 560ms cubic-bezier(.22, 1, .36, 1),
+    border-width 420ms ease,
+    opacity 360ms ease,
+    transform 560ms cubic-bezier(.22, 1, .36, 1),
+    visibility 0s linear 680ms;
+}
+.mobile-menu.is-open {
+  max-height: 28rem;
+  margin-top: .75rem;
+  padding-top: .75rem;
+  padding-bottom: .75rem;
+  border-top-width: 1px;
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+  transform: translateY(0);
+  transition-delay: 0s;
+}
+.mobile-menu > a {
+  opacity: 0;
+  transform: translateY(-6px);
+  transition: opacity 320ms ease, transform 460ms cubic-bezier(.22, 1, .36, 1);
+}
+.mobile-menu.is-open > a {
+  opacity: 1;
+  transform: translateY(0);
+}
+.mobile-menu.is-open > a:nth-child(1) { transition-delay: 70ms; }
+.mobile-menu.is-open > a:nth-child(2) { transition-delay: 115ms; }
+.mobile-menu.is-open > a:nth-child(3) { transition-delay: 160ms; }
+.mobile-menu.is-open > a:nth-child(4) { transition-delay: 205ms; }
+.mobile-menu.is-open > a:nth-child(5) { transition-delay: 250ms; }
+.mobile-menu.is-open > a:nth-child(6) { transition-delay: 295ms; }
+
+@media (prefers-reduced-motion: reduce) {
+  .mobile-menu,
+  .mobile-menu > a {
+    transition-duration: .01ms !important;
+    transition-delay: 0ms !important;
+    transform: none !important;
+  }
+}
