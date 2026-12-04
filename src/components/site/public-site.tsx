@@ -357,7 +357,7 @@ export default function PublicSite({data}: {data: SiteData}) {
     </div></section>
 
     <section id="story" className="section-target mx-auto grid max-w-7xl gap-16 px-6 py-24 md:grid-cols-2 md:py-32">
-      <div className="md:sticky md:top-28 md:h-fit gsap-reveal"><p className="text-xs uppercase tracking-[.35em] text-primary">{story?.eyebrow || 'Her story'}</p><h2 className="mt-6 font-display text-5xl leading-tight md:text-7xl"><RichHeading text={story?.heading || 'Faith, food & healing.'} focus="&" /></h2>
+      <div className="md:sticky md:top-28 md:h-fit gsap-reveal"><p className="text-xs uppercase tracking-[.35em] text-primary">{story?.eyebrow || 'Her story'}</p><h2 className="mt-6 font-display text-5xl leading-tight md:text-7xl">{story?.heading || 'Faith, food & healing.'}</h2>
         <div className="gsap-media-frame gsap-media-frame--left mt-10 overflow-hidden rounded-2xl"><img src={getImage('story','/images/counsel.jpg')} alt={sectionImage(data,'story')?.alt_text || 'Counseling session'} loading="lazy" className="aspect-[4/3] w-full object-cover transition-transform duration-[1.5s] hover:scale-105" /></div>
       </div>
       <div className="space-y-16 md:space-y-20 md:pt-40">{[[sectionBySlug(data,'story_about')?.heading||'About',s.about],[sectionBySlug(data,'story_recognition')?.heading||'Recognition',s.recognition],[sectionBySlug(data,'story_counseling')?.heading||'Counseling',s.counseling]].map(([title,body],i)=><div key={title} className="gsap-reveal"><span className="font-display text-xl italic text-primary">0{i+1}</span><h3 className="mt-2 font-display text-4xl">{title}</h3><p className="mt-5 text-lg leading-relaxed text-muted-foreground">{body}</p></div>)}</div>
@@ -366,7 +366,7 @@ export default function PublicSite({data}: {data: SiteData}) {
     <section id="impact" className="section-target relative px-6 pb-28 md:pb-32">
       <div className="mx-auto max-w-7xl">
         <div className="gsap-reveal mb-12 flex flex-col justify-between gap-6 md:mb-16 md:flex-row md:items-end">
-          <h2 className="font-display text-5xl md:text-7xl"><RichHeading text={impact?.heading || 'Regional impact'} focus="impact" /></h2>
+          <h2 className="font-display text-5xl md:text-7xl">{impact?.heading || 'Regional impact'}</h2>
           <p className="max-w-sm text-muted-foreground">{impact?.description}</p>
         </div>
 
@@ -400,7 +400,7 @@ export default function PublicSite({data}: {data: SiteData}) {
 
     <Care programs={programs} data={data} title={care?.heading || 'Beyond the plate.'} eyebrow={care?.eyebrow || 'Holistic care'} />
 
-    <section id="videos" className="section-target mx-auto max-w-7xl px-6 py-28 md:py-32"><div className="gsap-reveal mb-12 max-w-3xl"><p className="text-xs uppercase tracking-[.35em] text-primary">{videoSection?.eyebrow || 'Stories in motion'}</p><h2 className="mt-5 font-display text-5xl md:text-7xl"><RichHeading text={videoSection?.heading || 'Impact in motion'} focus="motion" /></h2><p className="mt-5 max-w-xl text-lg text-muted-foreground">{videoSection?.description}</p></div>
+    <section id="videos" className="section-target mx-auto max-w-7xl px-6 py-28 md:py-32"><div className="gsap-reveal mb-12 max-w-3xl"><p className="text-xs uppercase tracking-[.35em] text-primary">{videoSection?.eyebrow || 'Stories in motion'}</p><h2 className="mt-5 font-display text-5xl md:text-7xl">{videoSection?.heading || 'Impact in motion'}</h2><p className="mt-5 max-w-xl text-lg text-muted-foreground">{videoSection?.description}</p></div>
       {videos.length ? <div className="grid gap-7 md:grid-cols-2">{videos.map(v=>{const asset=assetById(data,v.video_media_id);const thumb=assetById(data,v.thumbnail_media_id);const embed=videoEmbed(v.video_url);return <article key={v.id} className="gsap-reveal overflow-hidden rounded-2xl border border-border bg-card">
         {embed ? <div className="aspect-video"><iframe title={v.title} className="h-full w-full" src={embed} loading="lazy" referrerPolicy="strict-origin-when-cross-origin" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowFullScreen /></div>
           : asset?.url ? <video controls preload="none" className="aspect-video w-full bg-black object-contain" poster={thumb?.url} src={asset.url} />
@@ -457,9 +457,9 @@ export default function PublicSite({data}: {data: SiteData}) {
 
     <footer className="border-t border-border px-6 py-10 sm:py-12">
       <div className="mx-auto grid max-w-7xl gap-7 text-center text-sm text-muted-foreground lg:grid-cols-[1fr_auto] lg:text-left">
-        <div >
+        <div>
           <a href="#top" className="font-display text-2xl text-foreground">{s.name}</a>
-          <p className="mt-2   text-sm">{s.tagline}</p>
+          <p className="mt-2 max-w-sm text-sm">{s.tagline}</p>
           <p className="mt-3 text-xs">© {new Date().getFullYear()} {s.name}. All rights reserved.</p>
           <p className="mt-1 text-xs">{s.footer_location || 'Nigeria'}</p>
         </div>
@@ -488,7 +488,7 @@ function Care({ programs, data, title, eyebrow }: {programs: Program[];data:Site
       <div className="mx-auto max-w-7xl px-6 py-24 md:py-32">
         <div className="gsap-reveal mb-14 max-w-3xl md:mb-20">
           <p className="text-xs uppercase tracking-[.35em] text-primary">{eyebrow}</p>
-          <h2 className="mt-5 font-display text-5xl md:text-7xl"><RichHeading text={title} focus="plate" /></h2>
+          <h2 className="mt-5 font-display text-5xl md:text-7xl">{title}</h2>
         </div>
 
         {programs.length > 0 ? (
