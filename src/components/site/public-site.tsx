@@ -150,7 +150,15 @@ export default function PublicSite({data}: {data: SiteData}) {
       },
       (context) => {
         const conditions = context.conditions as { reduce: boolean; desktop: boolean; mobile: boolean };
-        if (conditions.reduce) return;
+        // Beyond the Plate timeline items; "is-in" lights each dot. The class is
+        // removed again when the animation context is reverted.
+        const careItems = gsap.utils.toArray<HTMLElement>('.care-item');
+        const clearCareState = () => careItems.forEach((item) => item.classList.remove('is-in'));
+
+        if (conditions.reduce) {
+          careItems.forEach((item) => item.classList.add('is-in'));
+          return clearCareState;
+        }
 
         // Reveal only the elements already selected in the page markup.
         // Short travel and quick completion keep scrolling in the visitor's control.
@@ -215,40 +223,66 @@ export default function PublicSite({data}: {data: SiteData}) {
           });
         }
 
-        // Beyond the Plate: each combined image-and-copy card has its own
-        // trigger, so it reveals only as the visitor reaches that story.
-        gsap.utils.toArray<HTMLElement>('.gsap-care-card').forEach((card) => {
-          const media = card.querySelector<HTMLElement>('.care-card-media');
-          const copy = card.querySelector<HTMLElement>('.care-card-copy');
-          const timeline = gsap.timeline({ paused: true });
-          timeline.fromTo(
-            card,
-            { autoAlpha: 0, y: conditions.mobile ? 18 : 26 },
-            { autoAlpha: 1, y: 0, duration: 0.78, ease: 'power3.out' },
-          );
-          if (media) {
-            timeline.fromTo(
-              media,
-              { clipPath: 'inset(4% 2% 4% 2%)' },
-              { clipPath: 'inset(0% 0% 0% 0%)', duration: 0.82, ease: 'power3.out' },
-              0.08,
-            );
-          }
-          if (copy) {
-            timeline.fromTo(
-              copy,
-              { autoAlpha: 0, y: 14 },
-              { autoAlpha: 1, y: 0, duration: 0.64, ease: 'power3.out' },
-              0.16,
-            );
-          }
+        // Beyond the Plate: alternating timeline. Each card has its own trigger,
+        // so it appears only as the visitor reaches it. On desktop the cards slide
+        // in from their own side (left, right, left...) and the centre line fills
+        // as you scroll. On mobile the cards are plain and simply fade up.
+        careItems.forEach((item, index) => {
+          const card = item.querySelector<HTMLElement>('.gsap-care-card');
+          const ring = item.querySelector<HTMLElement>('.care-dot-ring');
+          if (!card) return;
+          const fromLeft = index % 2 === 0;
+
+          gsap.set(card, {
+            autoAlpha: 0,
+            x: conditions.desktop ? (fromLeft ? -64 : 64) : 0,
+            y: conditions.desktop ? 0 : 26,
+          });
+
           ScrollTrigger.create({
-            trigger: card,
-            start: 'top 84%',
+            trigger: item,
+            start: 'top 82%',
             once: true,
-            onEnter: () => timeline.play(),
+            onEnter: () => {
+              item.classList.add('is-in');
+              gsap.to(card, {
+                autoAlpha: 1,
+                x: 0,
+                y: 0,
+                duration: 0.9,
+                ease: 'power3.out',
+                clearProps: 'opacity,visibility,transform',
+              });
+              if (ring && conditions.desktop) {
+                gsap.fromTo(
+                  ring,
+                  { autoAlpha: 0.7, scale: 1 },
+                  { autoAlpha: 0, scale: 2.6, duration: 1.2, ease: 'power3.out' },
+                );
+              }
+            },
           });
         });
+
+        // The centre line fills down to the card the visitor has reached.
+        const careFill = main.current?.querySelector<HTMLElement>('.care-rail-fill');
+        const careTimeline = main.current?.querySelector<HTMLElement>('.care-timeline');
+        if (careFill && careTimeline && conditions.desktop) {
+          gsap.fromTo(
+            careFill,
+            { scaleY: 0, transformOrigin: 'top center' },
+            {
+              scaleY: 1,
+              ease: 'none',
+              scrollTrigger: {
+                trigger: careTimeline,
+                start: 'top 62%',
+                end: 'bottom 62%',
+                scrub: 0.4,
+              },
+            },
+          );
+        }
 
         // Image masks reveal in place; no sideways slide or oversized movement.
         gsap.utils.toArray<HTMLElement>('.gsap-media-frame').forEach((frame) => {
@@ -268,6 +302,8 @@ export default function PublicSite({data}: {data: SiteData}) {
             },
           );
         });
+
+        return clearCareState;
       },
     );
 
@@ -456,23 +492,33 @@ function Care({ programs, data, title, eyebrow }: {programs: Program[];data:Site
         </div>
 
         {programs.length > 0 ? (
-          <div className="space-y-8 md:space-y-12">
+          // Alternating timeline: cards sit left, right, left, right... of a centre
+          // line on desktop. On mobile the line and dots are hidden and the cards
+          // stack as plain full-width cards.
+          <div className="care-timeline relative grid gap-6 md:gap-16">
+            <div aria-hidden="true" className="absolute inset-y-0 left-1/2 hidden w-0.5 -translate-x-1/2 rounded-full bg-foreground/20 md:block" />
+            <div aria-hidden="true" className="care-rail-fill absolute inset-y-0 left-1/2 hidden w-0.5 -translate-x-1/2 rounded-full bg-foreground [transform:scaleY(0)] md:block" />
             {programs.map((program, index) => {
               const img = assetById(data, program.media_id);
-              const imageOnRight = index % 2 === 1;
+              const onLeft = index % 2 === 0;
               return (
-                <article key={program.id} className="gsap-care-card relative isolate overflow-hidden rounded-3xl border border-border bg-background shadow-xl">
-                  <div className="grid md:grid-cols-2">
-                    <div className={`care-card-media relative aspect-[4/3] overflow-hidden border-b border-border md:aspect-auto md:min-h-[420px] md:border-b-0 ${imageOnRight ? 'md:order-2 md:border-l' : 'md:order-1 md:border-r'}`}>
-                      <img src={img?.url || '/images/counsel.jpg'} alt={img?.alt_text || program.title} loading="lazy" className="absolute inset-0 h-full w-full object-cover transition-transform duration-700 ease-out hover:scale-[1.025]" />
+                <div key={program.id} className="care-item group/item relative md:grid md:grid-cols-[1fr_64px_1fr] md:items-start">
+                  <span aria-hidden="true" className="care-dot relative z-10 hidden h-[18px] w-[18px] rounded-full border-2 border-foreground/25 bg-card shadow-[0_0_0_7px_var(--card)] transition-[background-color,border-color,transform] duration-500 group-[.is-in]/item:scale-110 group-[.is-in]/item:border-foreground group-[.is-in]/item:bg-foreground md:col-start-2 md:row-start-1 md:mt-[2.2rem] md:block md:justify-self-center">
+                    <span className="care-dot-ring pointer-events-none absolute -inset-0.5 rounded-full border-2 border-foreground opacity-0" />
+                  </span>
+                  <span aria-hidden="true" className={`absolute top-[calc(2.2rem+8px)] hidden h-0.5 w-[23px] bg-foreground/20 transition-colors duration-700 group-[.is-in]/item:bg-foreground md:block ${onLeft ? 'left-[calc(50%-32px)]' : 'left-[calc(50%+9px)]'}`} />
+                  <article className={`gsap-care-card group/card relative overflow-hidden rounded-2xl border border-border bg-background shadow-lg transition-[border-color,box-shadow] duration-500 hover:border-primary/50 hover:shadow-2xl md:row-start-1 ${onLeft ? 'md:col-start-1' : 'md:col-start-3'}`}>
+                    <div className="relative aspect-[4/3] overflow-hidden">
+                      <img src={img?.url || '/images/counsel.jpg'} alt={img?.alt_text || program.title} loading="lazy" className="h-full w-full object-cover transition-transform duration-700 ease-out group-hover/card:scale-[1.035]" />
+                      <span className="absolute left-4 top-4 rounded-full bg-black/65 px-3 py-1.5 text-[0.68rem] uppercase tracking-widest text-white backdrop-blur">Programme {String(index + 1).padStart(2, '0')}</span>
                     </div>
-                    <div className={`care-card-copy flex flex-col justify-center px-7 py-9 sm:px-10 sm:py-12 md:min-h-[420px] md:px-12 lg:px-16 ${imageOnRight ? 'md:order-1 md:text-right' : 'md:order-2'}`}>
-                      <span className="font-display text-5xl italic text-primary">{String(index + 1).padStart(2, '0')}</span>
-                      <h3 className="mt-4 font-display text-4xl leading-tight md:text-5xl">{program.title}</h3>
-                      <p className={`mt-5 max-w-xl text-lg leading-relaxed text-muted-foreground ${imageOnRight ? 'md:ml-auto' : ''}`}>{program.description}</p>
+                    <div className="p-6">
+                      <p className="text-xs uppercase tracking-[.18em] text-primary">{eyebrow}</p>
+                      <h3 className="mt-3 font-display text-2xl leading-tight md:text-[1.7rem]">{program.title}</h3>
+                      <p className="mt-3 text-sm leading-relaxed text-muted-foreground">{program.description}</p>
                     </div>
-                  </div>
-                </article>
+                  </article>
+                </div>
               );
             })}
           </div>
