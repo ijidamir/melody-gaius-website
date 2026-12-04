@@ -193,6 +193,28 @@ export default function PublicSite({data}: {data: SiteData}) {
           );
         }
 
+        // Impact cards enter in small batches, creating a restrained stagger
+        // without making visitors wait for a long sequence while scrolling.
+        ScrollTrigger.batch('.gsap-impact-card', {
+          start: 'top 91%',
+          once: true,
+          interval: 0.12,
+          batchMax: conditions.mobile ? 2 : 4,
+          onEnter: (batch) => gsap.fromTo(
+            batch,
+            { autoAlpha: 0, y: conditions.mobile ? 12 : 18 },
+            {
+              autoAlpha: 1,
+              y: 0,
+              duration: conditions.mobile ? 0.62 : 0.76,
+              stagger: 0.1,
+              ease: 'power3.out',
+              overwrite: true,
+              clearProps: 'opacity,visibility,transform',
+            },
+          ),
+        });
+
         // Image masks reveal in place; no sideways slide or oversized movement.
         gsap.utils.toArray<HTMLElement>('.gsap-media-frame').forEach((frame) => {
           gsap.fromTo(
@@ -265,13 +287,40 @@ export default function PublicSite({data}: {data: SiteData}) {
       <div className="space-y-16 md:space-y-20 md:pt-40">{[[sectionBySlug(data,'story_about')?.heading||'About',s.about],[sectionBySlug(data,'story_recognition')?.heading||'Recognition',s.recognition],[sectionBySlug(data,'story_counseling')?.heading||'Counseling',s.counseling]].map(([title,body],i)=><div key={title} className="gsap-reveal"><span className="font-display text-xl italic text-primary">0{i+1}</span><h3 className="mt-2 font-display text-4xl">{title}</h3><p className="mt-5 text-lg leading-relaxed text-muted-foreground">{body}</p></div>)}</div>
     </section>
 
-    <section id="impact" className="section-target relative px-6 pb-28 md:pb-32"><div className="mx-auto max-w-7xl">
-      <div className="gsap-reveal mb-16 flex flex-col justify-between gap-6 md:flex-row md:items-end"><h2 className="font-display text-5xl md:text-7xl"><RichHeading text={impact?.heading || 'Regional impact'} focus="impact" /></h2><p className="max-w-sm text-muted-foreground">{impact?.description}</p></div>
-      <div className="space-y-8">{outreach.map((o,i)=>{const m = assetById(data,o.media_id);return <article key={o.id} className="relative overflow-hidden rounded-3xl border border-border bg-card shadow-2xl md:sticky" style={{top:`${96+i*18}px`}}><div className="grid md:grid-cols-2">
-        <div className="gsap-media-frame gsap-media-frame--right relative h-72 overflow-hidden md:h-[480px]"><img src={m?.url || '/images/feeding.jpg'} alt={m?.alt_text || o.title} loading="lazy" className="h-full w-full object-cover" /><span className="absolute left-5 top-5 rounded-full bg-black/65 px-4 py-1.5 text-xs uppercase tracking-widest text-white backdrop-blur">{o.location}</span></div>
-        <div className="flex flex-col justify-between p-8 md:p-12"><div>{o.date_label && <p className="text-sm text-primary">{o.date_label}</p>}<h3 className="mt-3 font-display text-4xl leading-tight md:text-5xl">{o.title}</h3><p className="mt-5 text-lg leading-relaxed text-muted-foreground">{o.description}</p></div><p className="mt-10 font-display text-4xl text-gold md:text-5xl">{o.stat}</p></div>
-      </div></article>})}</div>
-    </div></section>
+    <section id="impact" className="section-target relative px-6 pb-28 md:pb-32">
+      <div className="mx-auto max-w-7xl">
+        <div className="gsap-reveal mb-12 flex flex-col justify-between gap-6 md:mb-16 md:flex-row md:items-end">
+          <h2 className="font-display text-5xl md:text-7xl"><RichHeading text={impact?.heading || 'Regional impact'} focus="impact" /></h2>
+          <p className="max-w-sm text-muted-foreground">{impact?.description}</p>
+        </div>
+
+        {outreach.length > 0 ? (
+          <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
+            {outreach.map((o) => {
+              const m = assetById(data, o.media_id);
+              return (
+                <article key={o.id} className="gsap-impact-card group flex h-full flex-col overflow-hidden rounded-2xl border border-border bg-card shadow-lg transition-[border-color,transform,box-shadow] duration-500 hover:-translate-y-1 hover:border-primary/50 hover:shadow-2xl">
+                  <div className="relative aspect-[4/3] overflow-hidden">
+                    <img src={m?.url || '/images/feeding.jpg'} alt={m?.alt_text || o.title} loading="lazy" className="h-full w-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.035]" />
+                    {o.location && <span className="absolute left-4 top-4 rounded-full bg-black/65 px-3 py-1.5 text-[0.68rem] uppercase tracking-widest text-white backdrop-blur">{o.location}</span>}
+                  </div>
+                  <div className="flex flex-1 flex-col p-6">
+                    {o.date_label && <p className="text-xs uppercase tracking-[.18em] text-primary">{o.date_label}</p>}
+                    <h3 className="mt-3 font-display text-2xl leading-tight md:text-[1.7rem]">{o.title}</h3>
+                    <p className="mt-3 flex-1 text-sm leading-relaxed text-muted-foreground">{o.description}</p>
+                    {o.stat && <p className="mt-7 border-t border-border pt-5 font-display text-3xl text-gold">{o.stat}</p>}
+                  </div>
+                </article>
+              );
+            })}
+          </div>
+        ) : (
+          <div className="rounded-2xl border border-dashed border-border bg-card/50 px-6 py-12 text-center text-sm text-muted-foreground">
+            Regional impact stories will appear here soon.
+          </div>
+        )}
+      </div>
+    </section>
 
     <Care programs={programs} data={data} title={care?.heading || 'Beyond the plate.'} eyebrow={care?.eyebrow || 'Holistic care'} />
 
@@ -358,14 +407,37 @@ export default function PublicSite({data}: {data: SiteData}) {
 }
 
 function Care({ programs, data, title, eyebrow }: {programs: Program[];data:SiteData;title:string;eyebrow:string}) {
-  const [active,setActive] = useState(0);
-  const refs = useRef<(HTMLDivElement|null)[]>([]);
-  useEffect(()=>{
-    const observer=new IntersectionObserver(entries=>entries.forEach(e=>{if(e.isIntersecting)setActive(Number((e.target as HTMLElement).dataset.i));}),{rootMargin:'-43% 0px -43% 0px'});
-    refs.current.forEach(el=>el&&observer.observe(el));return()=>observer.disconnect();
-  },[programs.length]);
-  return <section id="care" className="section-target bg-card"><div className="mx-auto grid max-w-7xl gap-12 px-6 py-28 md:grid-cols-2 md:py-32"><div className="md:sticky md:top-0 md:flex md:h-screen md:items-center"><div className="relative aspect-[4/5] w-full overflow-hidden rounded-3xl image-frame">
-    {programs.map((p,i)=>{const img=assetById(data,p.media_id);return <img key={p.id} src={img?.url||'/images/counsel.jpg'} alt={img?.alt_text||p.title} loading="lazy" className="absolute inset-0 h-full w-full object-cover transition-all duration-1000" style={{opacity:active===i?1:0,transform:active===i?'scale(1)':'scale(1.1)'}}/>;})}
-    <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/75 to-transparent p-8"><p className="text-xs uppercase tracking-[.35em] text-white/80">{eyebrow}</p></div>
-  </div></div><div><h2 className="font-display text-5xl md:text-7xl"><RichHeading text={title} focus="plate" /></h2>{programs.map((p,i)=><div key={p.id} data-i={i} ref={el=>{refs.current[i]=el;}} className={`flex min-h-[45vh] flex-col justify-center border-l-2 pl-8 transition-all duration-700 md:min-h-[60vh] ${active===i?'border-primary opacity-100':'border-border opacity-40'}`}><span className="font-display text-6xl italic text-primary">0{i+1}</span><h3 className="mt-4 font-display text-4xl md:text-5xl">{p.title}</h3><p className="mt-5 max-w-md text-lg text-muted-foreground">{p.description}</p></div>)}</div></div></section>;
+  return (
+    <section id="care" className="section-target bg-card">
+      <div className="mx-auto max-w-7xl px-6 py-24 md:py-32">
+        <div className="gsap-reveal mb-14 max-w-3xl md:mb-20">
+          <p className="text-xs uppercase tracking-[.35em] text-primary">{eyebrow}</p>
+          <h2 className="mt-5 font-display text-5xl md:text-7xl"><RichHeading text={title} focus="plate" /></h2>
+        </div>
+
+        {programs.length > 0 ? (
+          <div className="space-y-16 md:space-y-24">
+            {programs.map((program, index) => {
+              const img = assetById(data, program.media_id);
+              const imageOnRight = index % 2 === 1;
+              return (
+                <article key={program.id} className={`grid items-center gap-7 md:grid-cols-2 md:gap-14 lg:gap-20 ${imageOnRight ? 'md:[&>div:first-child]:order-2' : ''}`}>
+                  <div className={`gsap-media-frame ${imageOnRight ? 'gsap-media-frame--right' : 'gsap-media-frame--left'} overflow-hidden rounded-2xl`}>
+                    <img src={img?.url || '/images/counsel.jpg'} alt={img?.alt_text || program.title} loading="lazy" className="aspect-[4/3] w-full object-cover transition-transform duration-700 ease-out hover:scale-[1.025]" />
+                  </div>
+                  <div className={`gsap-reveal py-2 ${imageOnRight ? 'md:text-right' : ''}`}>
+                    <span className="font-display text-5xl italic text-primary">{String(index + 1).padStart(2, '0')}</span>
+                    <h3 className="mt-4 font-display text-4xl leading-tight md:text-5xl">{program.title}</h3>
+                    <p className={`mt-5 max-w-xl text-lg leading-relaxed text-muted-foreground ${imageOnRight ? 'md:ml-auto' : ''}`}>{program.description}</p>
+                  </div>
+                </article>
+              );
+            })}
+          </div>
+        ) : (
+          <p className="text-muted-foreground">Programme information will appear here soon.</p>
+        )}
+      </div>
+    </section>
+  );
 }
