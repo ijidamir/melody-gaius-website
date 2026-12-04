@@ -99,8 +99,8 @@ html.light {
 }
 @utility bg-fade { background-image: var(--gradient-fade); }
 
-/* Headings now use Inter too. A semi-bold weight and slightly tight spacing keep large titles from looking thin. */
-.font-display { font-family: 'Inter', Arial, sans-serif; font-weight: 600; letter-spacing: -0.025em; }
+/* Headings now use Inter too. A medium weight and slightly tight spacing keep large titles from looking thin. */
+.font-display { font-family: 'Inter', Arial, sans-serif; font-weight: 500; letter-spacing: -0.025em; }
 .hero-shadow { text-shadow: 0 2px 35px rgba(0, 0, 0, 0.28); }
 .hero-layer {
   background: linear-gradient(
