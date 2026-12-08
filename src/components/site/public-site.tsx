@@ -5,7 +5,7 @@ import { Instagram, Facebook, Linkedin, Youtube, Globe, Sun, Moon, Menu, X, Arro
 import { gsap } from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { useGSAP } from '@gsap/react';
-import type { SiteData, Program } from '@/lib/types';
+import type { SiteData, Program, SiteSection } from '@/lib/types';
 import { assetById, sectionBySlug, sectionImage, published, safeExternalLink } from '@/lib/content-utils';
 
 gsap.registerPlugin(useGSAP, ScrollTrigger);
@@ -87,7 +87,7 @@ export default function PublicSite({data}: {data: SiteData}) {
   const [contactNotice,setContactNotice] = useState('');
   const [first,...rest] = s.name.split(' ');
   const getImage = (key:string, fallback:string) => sectionImage(data,key)?.url || fallback;
-  const nav = [ ['Story','story'],['Impact','impact'],['Care','care'],['Videos','videos'],['Connect','connect'] ];
+  const nav = [ ['Story','story'],['Impact','impact'],['Care','care'],['Counselling','counselling'],['Videos','videos'],['Connect','connect'] ];
   const heroLinks = published(data.hero_links).slice(0,2);
   const outreach = published(data.outreaches);
   const programs = published(data.programs);
@@ -105,6 +105,7 @@ export default function PublicSite({data}: {data: SiteData}) {
   const story = sectionBySlug(data,'story');
   const impact = sectionBySlug(data,'impact');
   const care = sectionBySlug(data,'care');
+  const counselling = sectionBySlug(data,'counselling');
   const videoSection = sectionBySlug(data,'videos');
   const partnerSection = sectionBySlug(data,'partners');
   const connect = sectionBySlug(data,'connect');
@@ -319,7 +320,7 @@ export default function PublicSite({data}: {data: SiteData}) {
         </nav>
         <div className="flex items-center gap-2 sm:gap-3">
           <ThemeToggle />
-          <a href="#connect" className="hidden rounded-full bg-white px-5 py-2.5 text-sm font-semibold text-[#252729] transition-all duration-500 hover:-translate-y-0.5 hover:bg-white/90 sm:block">Get in touch</a>
+          <a href="#connect" className="hidden rounded-full bg-white px-5 py-2.5 text-sm font-semibold text-[#1a1b1d] transition-all duration-500 hover:-translate-y-0.5 hover:bg-white/90 sm:block">Get in touch</a>
           <button type="button" className="flex h-10 w-10 items-center justify-center rounded-full border border-current/20 md:hidden" aria-label={mobileOpen?'Close navigation':'Open navigation'} aria-expanded={mobileOpen} onClick={()=>setMobileOpen(v=>!v)}>{mobileOpen?<X size={20}/>:<Menu size={20}/>}</button>
         </div>
       </div>
@@ -330,7 +331,7 @@ export default function PublicSite({data}: {data: SiteData}) {
         className={`mobile-menu flex flex-col gap-1 border-t border-border bg-background px-6 text-foreground shadow-xl md:hidden ${mobileOpen ? 'is-open' : ''}`}
       >
         {nav.map(([label,id])=><a key={id} href={`#${id}`} className="rounded-xl px-3 py-3 text-sm hover:bg-card" onClick={()=>setMobileOpen(false)}>{label}</a>)}
-        <a href="#connect" className="rounded-xl bg-white px-3 py-3 text-center text-sm font-semibold text-[#252729] sm:hidden" onClick={()=>setMobileOpen(false)}>Get in touch</a>
+        <a href="#connect" className="rounded-xl bg-white px-3 py-3 text-center text-sm font-semibold text-[#1a1b1d] sm:hidden" onClick={()=>setMobileOpen(false)}>Get in touch</a>
       </nav>
     </header>
 
@@ -400,6 +401,8 @@ export default function PublicSite({data}: {data: SiteData}) {
 
     <Care programs={programs} data={data} title={care?.heading || 'Beyond the plate.'} eyebrow={care?.eyebrow || 'Holistic care'} />
 
+    <Counselling section={counselling} />
+
     <section id="videos" className="section-target mx-auto max-w-7xl px-6 py-28 md:py-32"><div className="gsap-reveal mb-12 max-w-3xl"><p className="text-xs uppercase tracking-[.35em] text-primary">{videoSection?.eyebrow || 'Stories in motion'}</p><h2 className="mt-5 font-display text-5xl md:text-7xl">{videoSection?.heading || 'Impact in motion'}</h2><p className="mt-5 max-w-xl text-lg text-muted-foreground">{videoSection?.description}</p></div>
       {videos.length ? <div className="grid gap-7 md:grid-cols-2">{videos.map(v=>{const asset=assetById(data,v.video_media_id);const thumb=assetById(data,v.thumbnail_media_id);const embed=videoEmbed(v.video_url);return <article key={v.id} className="gsap-reveal overflow-hidden rounded-2xl border border-border bg-card">
         {embed ? <div className="aspect-video"><iframe title={v.title} className="h-full w-full" src={embed} loading="lazy" referrerPolicy="strict-origin-when-cross-origin" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowFullScreen /></div>
@@ -459,9 +462,10 @@ export default function PublicSite({data}: {data: SiteData}) {
       <div className="mx-auto grid max-w-7xl gap-7 text-center text-sm text-muted-foreground lg:grid-cols-[1fr_auto] lg:text-left">
         <div>
           <a href="#top" className="font-display text-2xl text-foreground">{s.name}</a>
-          <p className="mt-2  text-sm">{s.tagline}</p>
+          <p className="mt-2 max-w-sm text-sm">{s.tagline}</p>
           <p className="mt-3 text-xs">© {new Date().getFullYear()} {s.name}. All rights reserved.</p>
           <p className="mt-1 text-xs">{s.footer_location || 'Nigeria'}</p>
+          <p className="mt-3 text-xs"><a href="/privacy" className="underline underline-offset-4 transition-colors hover:text-primary">Privacy Policy</a></p>
         </div>
         <div className="flex flex-col items-center gap-5 lg:items-end">
           <nav aria-label="Footer navigation" className="flex flex-wrap justify-center gap-x-5 gap-y-3 sm:gap-x-7">
@@ -480,6 +484,83 @@ export default function PublicSite({data}: {data: SiteData}) {
       </div>
     </footer>
   </div>;
+}
+
+// Aviv Safe Place: the counselling practice. The heading, label and introduction are editable in the
+// admin dashboard (Aviv Safe Place). The service cards below are fixed to keep the design consistent.
+const AVIV_URL = 'https://avivsafeplace.com';
+const AVIV_SERVICES = [
+  { label: 'For families', title: 'Family', text: 'Care for the relationships that matter most, for families working towards restoration.', format: ['Online video call', '60 minutes'], image: '/images/counsel.jpg' },
+  { label: 'For teenagers', title: 'Teenagers', text: 'A safe space where teenagers can be heard and supported.', format: ['Online video call', '60 minutes'], image: '/images/widows.jpg' },
+  { label: 'For couples', title: 'Couples', text: 'Relationship guidance for couples, online or in person.', format: ['Online or on-site', '60 minutes'], image: '/images/feeding.jpg' },
+];
+const AVIV_VALUES = [
+  ['Emotional safety', 'Space for your feelings. Room for your story.'],
+  ['Family & connection', 'Holding care for the relationships that matter.'],
+  ['Hope & restoration', 'A compassionate outlook, one step at a time.'],
+];
+const AVIV_STEPS = ['Choose a service', 'Pick a time', 'Pay securely through Paystack', 'Receive your video link and calendar invite by email'];
+
+function Counselling({ section }: { section?: SiteSection }) {
+  const eyebrow = section?.eyebrow || 'Counselling practice';
+  const heading = section?.heading || 'Aviv Safe Place';
+  const description = section?.description || 'Founded by Melody, Aviv Safe Place is a counselling service offering emotional support for individuals, families, teenagers and couples. Sessions are held by online video call, with on-site sessions also available for couples.';
+  return (
+    <section id="counselling" className="section-target mx-auto max-w-7xl px-6 py-24 md:py-32">
+      <div className="gsap-reveal grid gap-6 md:grid-cols-[1.1fr_.9fr] md:items-end md:gap-16">
+        <div>
+          <p className="text-xs uppercase tracking-[.35em] text-primary">{eyebrow}</p>
+          <h2 className="mt-5 font-display text-5xl leading-tight md:text-7xl">{heading}</h2>
+          <p className="mt-5 text-xl tracking-tight text-muted-foreground md:text-2xl">Heart healed, family restored.</p>
+        </div>
+        <p className="text-lg leading-relaxed text-muted-foreground">{description}</p>
+      </div>
+
+      <div className="mt-14 grid gap-5 md:grid-cols-3">
+        {AVIV_SERVICES.map((svc) => (
+          <article key={svc.title} className="gsap-reveal group flex h-full flex-col overflow-hidden rounded-2xl border border-border bg-card shadow-lg transition-[border-color,box-shadow] duration-500 hover:border-primary/50 hover:shadow-2xl">
+            <div className="relative aspect-[4/3] overflow-hidden">
+              <img src={svc.image} alt="" loading="lazy" className="h-full w-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.035]" />
+            </div>
+            <div className="flex flex-1 flex-col p-6 sm:p-8">
+              <p className="text-xs uppercase tracking-[.18em] text-primary">{svc.label}</p>
+              <h3 className="mt-3 font-display text-2xl leading-tight md:text-[1.7rem]">{svc.title}</h3>
+              <p className="mt-3 flex-1 text-sm leading-relaxed text-muted-foreground">{svc.text}</p>
+              <div className="mt-6 flex flex-wrap gap-2">
+                {svc.format.map((f) => <span key={f} className="rounded-full border border-border px-3 py-1 text-xs text-muted-foreground">{f}</span>)}
+              </div>
+            </div>
+          </article>
+        ))}
+      </div>
+
+      <div className="gsap-reveal mt-5 grid overflow-hidden rounded-2xl border border-border md:grid-cols-3 md:divide-x md:divide-border">
+        {AVIV_VALUES.map(([title, text]) => (
+          <div key={title} className="border-t border-border p-7 first:border-t-0 md:border-t-0">
+            <h4 className="font-display text-lg">{title}</h4>
+            <p className="mt-2 text-sm text-muted-foreground">{text}</p>
+          </div>
+        ))}
+      </div>
+
+      <div className="gsap-reveal mt-16">
+        <p className="text-xs uppercase tracking-[.3em] text-primary">How a session works</p>
+        <ol className="mt-6 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+          {AVIV_STEPS.map((step, i) => (
+            <li key={step} className="border-t-2 border-foreground/20 pt-5 text-[0.95rem]">
+              <span className="mb-2 block text-xs tracking-[.15em] text-muted-foreground">{i + 1}</span>
+              {step}
+            </li>
+          ))}
+        </ol>
+      </div>
+
+      <div className="gsap-reveal mt-14 flex flex-wrap items-center gap-x-8 gap-y-5">
+        <a href={AVIV_URL} target="_blank" rel="noopener noreferrer" className="pill pill-gold inline-flex items-center gap-2">Visit Aviv Safe Place<ArrowUpRight size={16} /></a>
+        <p className="max-w-md text-sm text-muted-foreground">If you are in immediate danger, contact local emergency services. The Aviv Safe Place contact form is not an emergency service.</p>
+      </div>
+    </section>
+  );
 }
 
 function Care({ programs, data, title, eyebrow }: {programs: Program[];data:SiteData;title:string;eyebrow:string}) {

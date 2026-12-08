@@ -8,12 +8,13 @@ import {
   UsersRound, Image as ImageIcon, Clapperboard, Link2, Share2,
   Settings, Search, Palette, UserCircle, LockKeyhole, LogOut,
   Menu, X, PanelLeftClose, PanelLeftOpen, Plus, Trash2,
-  Save, ExternalLink, Upload, ChevronDown, CheckCircle2, AlertTriangle,
+  Save, ExternalLink, Upload, ChevronDown, CheckCircle2, AlertTriangle, ShieldCheck, HeartPulse,
 } from 'lucide-react';
 import {createClient} from '@/lib/supabase/browser';
 import AdminThemeToggle from './admin-theme-toggle';
 import type {SiteData, MediaAsset, SiteSettings, SiteSection} from '@/lib/types';
 import {safeExternalLink} from '@/lib/content-utils';
+import {PRIVACY_DEFAULT_BODY, PRIVACY_DEFAULT_EYEBROW, PRIVACY_DEFAULT_HEADING} from '@/lib/privacy-default';
 
 type TableName = 'outreaches'|'programs'|'partners'|'social_links'|'hero_links'|'outreach_videos';
 type Field = {key:string;label:string;long?:boolean;kind?:'url'|'email'|'number';hint?:string};
@@ -44,6 +45,7 @@ const groups: {name:string;items:{id:string;label:string;icon:IconType}[]}[] = [
     {id:'story',label:'Our Story',icon:BookOpen},
     {id:'impact',label:'Regional Impact',icon:MapPinned},
     {id:'care',label:'Holistic Care',icon:HeartHandshake},
+    {id:'counselling',label:'Aviv Safe Place',icon:HeartPulse},
     {id:'videos',label:'Outreach Videos',icon:Film},
     {id:'partners',label:'Partners',icon:UsersRound},
     {id:'connect',label:'Connect Section',icon:Link2},
@@ -53,6 +55,7 @@ const groups: {name:string;items:{id:string;label:string;icon:IconType}[]}[] = [
   {name:'Website Settings',items:[
     {id:'general',label:'General Settings',icon:Settings},
     {id:'section-copy',label:'Section Headings',icon:PanelsTopLeft},
+    {id:'privacy',label:'Privacy Policy',icon:ShieldCheck},
     {id:'seo',label:'SEO Settings',icon:Search},
     {id:'appearance',label:'Appearance',icon:Palette},
   ]},
@@ -144,6 +147,56 @@ function SectionEditor({section,onSaved,onNotify}: {section:SiteSection;onSaved:
   const [form,setForm]=useState({...section});const [saving,setSaving]=useState(false);
   async function save(){setSaving(true);try{const {error}=await createClient().from('site_sections').update({heading:form.heading,eyebrow:form.eyebrow,description:form.description}).eq('id',section.id);if(error)throw error;onNotify(`${section.slug} section updated.`);onSaved();}catch(err){onNotify(errorMessage(err),'error');}finally{setSaving(false);}}
   return <div className="admin-panel space-y-4 p-5"><p className="font-display text-2xl capitalize">{section.slug}</p>{headingFields.map(f=><EditField key={f.key} field={f} value={form[f.key as keyof SiteSection]} onChange={v=>setForm({...form,[f.key]:v})}/>)}<button type="button" className="admin-button admin-primary" disabled={saving} onClick={save}><Save size={16}/>Save heading</button></div>;
+}
+
+function CounsellingEditor({section,onSaved,onNotify}: {section?:SiteSection;onSaved:()=>void;onNotify:(m:string,k?:AlertKind)=>void}) {
+  const [eyebrow,setEyebrow]=useState(section?section.eyebrow:'Counselling practice');
+  const [heading,setHeading]=useState(section?section.heading:'Aviv Safe Place');
+  const [description,setDescription]=useState(section?section.description:'Founded by Melody, Aviv Safe Place is a counselling service offering emotional support for individuals, families, teenagers and couples. Sessions are held by online video call, with on-site sessions also available for couples.');
+  const [saving,setSaving]=useState(false);
+  async function save(){
+    setSaving(true);
+    try{
+      // Creates the row the first time, then updates it. No database change is needed.
+      const {error}=await createClient().from('site_sections').upsert({slug:'counselling',eyebrow:eyebrow.trim(),heading:heading.trim(),description:description.trim()},{onConflict:'slug'});
+      if(error)throw error;
+      onNotify('Aviv Safe Place section saved.');onSaved();
+    }catch(err){onNotify(errorMessage(err),'error');}finally{setSaving(false);}
+  }
+  return <Panel title="Aviv Safe Place" subtitle="The counselling practice section of the website. The three service cards, values and booking steps are fixed to keep the design consistent.">
+    <div className="grid max-w-2xl gap-5">
+      <div><label className="admin-label" htmlFor="aviv-eyebrow">Small label above the title</label><input id="aviv-eyebrow" className="admin-input" value={eyebrow} onChange={e=>setEyebrow(e.target.value)}/></div>
+      <div><label className="admin-label" htmlFor="aviv-heading">Title</label><input id="aviv-heading" className="admin-input" value={heading} onChange={e=>setHeading(e.target.value)}/></div>
+      <div><label className="admin-label" htmlFor="aviv-desc">Introduction</label><textarea id="aviv-desc" className="admin-input min-h-32" value={description} onChange={e=>setDescription(e.target.value)}/></div>
+      <div><button type="button" disabled={saving} className="admin-button admin-primary" onClick={save}><Save size={16}/>{saving?'Saving…':'Save section'}</button></div>
+    </div>
+  </Panel>;
+}
+
+function PrivacyEditor({section,onSaved,onNotify}: {section?:SiteSection;onSaved:()=>void;onNotify:(m:string,k?:AlertKind)=>void}) {
+  const [heading,setHeading]=useState(section?.heading||PRIVACY_DEFAULT_HEADING);
+  const [eyebrow,setEyebrow]=useState(section?section.eyebrow:PRIVACY_DEFAULT_EYEBROW);
+  const [body,setBody]=useState(section?.description||PRIVACY_DEFAULT_BODY);
+  const [saving,setSaving]=useState(false);
+  async function save(){
+    if(!body.trim())return onNotify('The policy text cannot be empty.','error');
+    setSaving(true);
+    try{
+      // Creates the privacy row the first time, then updates it. No database change is needed.
+      const {error}=await createClient().from('site_sections').upsert({slug:'privacy',heading:heading.trim(),eyebrow:eyebrow.trim(),description:body},{onConflict:'slug'});
+      if(error)throw error;
+      onNotify('Privacy policy saved. It is live at /privacy.');onSaved();
+    }catch(err){onNotify(errorMessage(err),'error');}finally{setSaving(false);}
+  }
+  return <Panel title="Privacy policy" subtitle="This text appears on the public Privacy Policy page, linked from the website footer.">
+    <div className="grid gap-5">
+      <div><label className="admin-label" htmlFor="privacy-heading">Page title</label><input id="privacy-heading" className="admin-input" value={heading} onChange={e=>setHeading(e.target.value)}/></div>
+      <div><label className="admin-label" htmlFor="privacy-eyebrow">Last updated line</label><input id="privacy-eyebrow" className="admin-input" value={eyebrow} onChange={e=>setEyebrow(e.target.value)}/><p className="admin-hint mt-2">Shown above the title, for example "Last updated: December 2026". Update it each time you change the policy.</p></div>
+      <div><label className="admin-label" htmlFor="privacy-body">Policy text</label><textarea id="privacy-body" className="admin-input min-h-[28rem] font-mono text-sm leading-relaxed" value={body} onChange={e=>setBody(e.target.value)}/>
+        <p className="admin-hint mt-2">Leave a blank line between paragraphs. Start a line with <b>## </b> to make a sub-heading, or with <b>- </b> to make a bullet point. <b>{'{{name}}'}</b> and <b>{'{{email}}'}</b> are replaced with your website name and contact email.</p></div>
+      <div className="flex flex-wrap gap-3"><button type="button" disabled={saving} className="admin-button admin-primary" onClick={save}><Save size={16}/>{saving?'Saving…':'Save privacy policy'}</button><Link href="/privacy" target="_blank" rel="noopener noreferrer" className="admin-button admin-secondary"><ExternalLink size={16}/>View page</Link></div>
+    </div>
+  </Panel>;
 }
 
 function SectionPhoto({sectionKey,data,onSaved,onNotify}: {sectionKey:string;data:SiteData;onSaved:()=>void;onNotify:(m:string,k?:AlertKind)=>void}) {
@@ -302,7 +355,9 @@ export default function AdminConsole({initial,email}: {initial:SiteData;email:st
         {active==='social'&&<RowCollection table="social_links" data={data} rows={rows('social_links')} onSaved={refresh} onNotify={notify}/>}
         {active==='hero-links'&&<RowCollection table="hero_links" data={data} rows={rows('hero_links')} onSaved={refresh} onNotify={notify}/>}
         {active==='general'&&<SettingsEditor initial={data.settings} title="General information" description="Basic name and identity displayed on the website." fields={[{key:'name',label:'Display name'},{key:'tagline',label:'Professional tagline'},{key:'contact_email',label:'Contact email',kind:'email'},{key:'footer_location',label:'Footer location'}]} onSaved={refresh} onNotify={notify}/>}
-        {active==='section-copy'&&<Panel title="Website section headings" subtitle="All section titles, eyebrow labels and supporting paragraphs can be edited here. These are fixed sections to preserve the website design."><div className="grid gap-5 xl:grid-cols-2">{data.sections.map(s=><SectionEditor key={s.id} section={s} onSaved={refresh} onNotify={notify}/>)}</div></Panel>}
+        {active==='counselling'&&<CounsellingEditor key={section('counselling')?.id||'counselling-new'} section={section('counselling')} onSaved={refresh} onNotify={notify}/>}
+        {active==='privacy'&&<PrivacyEditor key={section('privacy')?.id||'privacy-new'} section={section('privacy')} onSaved={refresh} onNotify={notify}/>}
+        {active==='section-copy'&&<Panel title="Website section headings" subtitle="All section titles, eyebrow labels and supporting paragraphs can be edited here. These are fixed sections to preserve the website design."><div className="grid gap-5 xl:grid-cols-2">{data.sections.filter(s=>s.slug!=='privacy').map(s=><SectionEditor key={s.id} section={s} onSaved={refresh} onNotify={notify}/>)}</div></Panel>}
         {active==='seo'&&<><SettingsEditor initial={data.settings} title="Search engine settings" description="Edit the public title and description shown in search and social previews." fields={[{key:'seo_title',label:'SEO page title'},{key:'seo_description',label:'SEO page description',long:true}]} onSaved={refresh} onNotify={notify}/><SeoImage data={data} onSaved={refresh} onNotify={notify}/></>}
         {active==='appearance'&&<Panel title="Website and dashboard appearance" subtitle="The dashboard switch changes your personal viewing preference. The website default below sets the starting theme for visitors who have not chosen one."><div className="max-w-sm space-y-8"><div className="space-y-3"><p className="admin-label">Your dashboard theme</p><AdminThemeToggle showLabel/><p className="admin-hint">Your choice is remembered in this browser and shared with the public website view.</p></div><div className="border-t border-border pt-6"><ThemeSetting initial={data.settings.default_theme} onSaved={refresh} onNotify={notify}/></div></div></Panel>}
         {active==='profile'&&<SecurityPanel email={email} onNotify={notify}/>}
