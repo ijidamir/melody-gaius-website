@@ -199,7 +199,7 @@ function PrivacyEditor({section,onSaved,onNotify}: {section?:SiteSection;onSaved
   </Panel>;
 }
 
-function SectionPhoto({sectionKey,data,onSaved,onNotify}: {sectionKey:string;data:SiteData;onSaved:()=>void;onNotify:(m:string,k?:AlertKind)=>void}) {
+function SectionPhoto({sectionKey,data,onSaved,onNotify,title,subtitle}: {sectionKey:string;data:SiteData;onSaved:()=>void;onNotify:(m:string,k?:AlertKind)=>void;title?:string;subtitle?:string}) {
   const image=data.section_media.find(m=>m.section_key===sectionKey);
   const [id,setId]=useState<string|null>(image?.media_id||null);
   const [busy,setBusy]=useState(false);
@@ -207,7 +207,7 @@ function SectionPhoto({sectionKey,data,onSaved,onNotify}: {sectionKey:string;dat
     const {error}=await createClient().from('section_media').upsert({section_key:sectionKey,media_id:id,sort_order:0},{onConflict:'section_key'});
     if(error)throw error;onNotify('Section image saved.');onSaved();
   }catch(err){onNotify(errorMessage(err),'error');}finally{setBusy(false);}}
-  return <Panel title="Section photograph" subtitle="This photograph appears on the public website. Select an image from the library or upload a replacement.">
+  return <Panel title={title||"Section photograph"} subtitle={subtitle||"This photograph appears on the public website. Select an image from the library or upload a replacement."}>
     <MediaChooser data={data} type="image" value={id} onChange={setId} onNotify={onNotify}/><button disabled={busy} className="admin-button admin-primary mt-5" onClick={save}><Save size={16}/>Save section image</button>
   </Panel>;
 }
@@ -355,7 +355,7 @@ export default function AdminConsole({initial,email}: {initial:SiteData;email:st
         {active==='social'&&<RowCollection table="social_links" data={data} rows={rows('social_links')} onSaved={refresh} onNotify={notify}/>}
         {active==='hero-links'&&<RowCollection table="hero_links" data={data} rows={rows('hero_links')} onSaved={refresh} onNotify={notify}/>}
         {active==='general'&&<SettingsEditor initial={data.settings} title="General information" description="Basic name and identity displayed on the website." fields={[{key:'name',label:'Display name'},{key:'tagline',label:'Professional tagline'},{key:'contact_email',label:'Contact email',kind:'email'},{key:'footer_location',label:'Footer location'}]} onSaved={refresh} onNotify={notify}/>}
-        {active==='counselling'&&<CounsellingEditor key={section('counselling')?.id||'counselling-new'} section={section('counselling')} onSaved={refresh} onNotify={notify}/>}
+        {active==='counselling'&&<><CounsellingEditor key={section('counselling')?.id||'counselling-new'} section={section('counselling')} onSaved={refresh} onNotify={notify}/>{[['family','Family card photograph'],['teenagers','Teenagers card photograph'],['couples','Couples card photograph']].map(([k,label])=><SectionPhoto key={k} sectionKey={`counselling_${k}`} title={label} subtitle="Shown at the top of this service card. Landscape photos work best (about 4:3). Select from the library or upload a new one." data={data} onSaved={refresh} onNotify={notify}/>)}</>}
         {active==='privacy'&&<PrivacyEditor key={section('privacy')?.id||'privacy-new'} section={section('privacy')} onSaved={refresh} onNotify={notify}/>}
         {active==='section-copy'&&<Panel title="Website section headings" subtitle="All section titles, eyebrow labels and supporting paragraphs can be edited here. These are fixed sections to preserve the website design."><div className="grid gap-5 xl:grid-cols-2">{data.sections.filter(s=>s.slug!=='privacy').map(s=><SectionEditor key={s.id} section={s} onSaved={refresh} onNotify={notify}/>)}</div></Panel>}
         {active==='seo'&&<><SettingsEditor initial={data.settings} title="Search engine settings" description="Edit the public title and description shown in search and social previews." fields={[{key:'seo_title',label:'SEO page title'},{key:'seo_description',label:'SEO page description',long:true}]} onSaved={refresh} onNotify={notify}/><SeoImage data={data} onSaved={refresh} onNotify={notify}/></>}

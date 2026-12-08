@@ -401,7 +401,7 @@ export default function PublicSite({data}: {data: SiteData}) {
 
     <Care programs={programs} data={data} title={care?.heading || 'Beyond the plate.'} eyebrow={care?.eyebrow || 'Holistic care'} />
 
-    <Counselling section={counselling} />
+    <Counselling section={counselling} data={data} />
 
     <section id="videos" className="section-target mx-auto max-w-7xl px-6 py-28 md:py-32"><div className="gsap-reveal mb-12 max-w-3xl"><p className="text-xs uppercase tracking-[.35em] text-primary">{videoSection?.eyebrow || 'Stories in motion'}</p><h2 className="mt-5 font-display text-5xl md:text-7xl">{videoSection?.heading || 'Impact in motion'}</h2><p className="mt-5 max-w-xl text-lg text-muted-foreground">{videoSection?.description}</p></div>
       {videos.length ? <div className="grid gap-7 md:grid-cols-2">{videos.map(v=>{const asset=assetById(data,v.video_media_id);const thumb=assetById(data,v.thumbnail_media_id);const embed=videoEmbed(v.video_url);return <article key={v.id} className="gsap-reveal overflow-hidden rounded-2xl border border-border bg-card">
@@ -487,12 +487,13 @@ export default function PublicSite({data}: {data: SiteData}) {
 }
 
 // Aviv Safe Place: the counselling practice. The heading, label and introduction are editable in the
-// admin dashboard (Aviv Safe Place). The service cards below are fixed to keep the design consistent.
+// admin dashboard (Aviv Safe Place), along with one photo per service card. The card wording is fixed.
+// If no photo has been chosen for a card, the default image below is used.
 const AVIV_URL = 'https://avivsafeplace.com';
 const AVIV_SERVICES = [
-  { label: 'For families', title: 'Family', text: 'Care for the relationships that matter most, for families working towards restoration.', format: ['Online video call', '60 minutes'], image: '/images/counsel.jpg' },
-  { label: 'For teenagers', title: 'Teenagers', text: 'A safe space where teenagers can be heard and supported.', format: ['Online video call', '60 minutes'], image: '/images/widows.jpg' },
-  { label: 'For couples', title: 'Couples', text: 'Relationship guidance for couples, online or in person.', format: ['Online or on-site', '60 minutes'], image: '/images/feeding.jpg' },
+  { key: 'family', label: 'For families', title: 'Family', text: 'Care for the relationships that matter most, for families working towards restoration.', format: ['Online video call', '60 minutes'], image: '/images/counsel.jpg' },
+  { key: 'teenagers', label: 'For teenagers', title: 'Teenagers', text: 'A safe space where teenagers can be heard and supported.', format: ['Online video call', '60 minutes'], image: '/images/widows.jpg' },
+  { key: 'couples', label: 'For couples', title: 'Couples', text: 'Relationship guidance for couples, online or in person.', format: ['Online or on-site', '60 minutes'], image: '/images/feeding.jpg' },
 ];
 const AVIV_VALUES = [
   ['Emotional safety', 'Space for your feelings. Room for your story.'],
@@ -501,7 +502,7 @@ const AVIV_VALUES = [
 ];
 const AVIV_STEPS = ['Choose a service', 'Pick a time', 'Pay securely through Paystack', 'Receive your video link and calendar invite by email'];
 
-function Counselling({ section }: { section?: SiteSection }) {
+function Counselling({ section, data }: { section?: SiteSection; data: SiteData }) {
   const eyebrow = section?.eyebrow || 'Counselling practice';
   const heading = section?.heading || 'Aviv Safe Place';
   const description = section?.description || 'Founded by Melody, Aviv Safe Place is a counselling service offering emotional support for individuals, families, teenagers and couples. Sessions are held by online video call, with on-site sessions also available for couples.';
@@ -517,10 +518,12 @@ function Counselling({ section }: { section?: SiteSection }) {
       </div>
 
       <div className="mt-14 grid gap-5 md:grid-cols-3">
-        {AVIV_SERVICES.map((svc) => (
+        {AVIV_SERVICES.map((svc) => {
+          const photo = sectionImage(data, `counselling_${svc.key}`);
+          return (
           <article key={svc.title} className="gsap-reveal group flex h-full flex-col overflow-hidden rounded-2xl border border-border bg-card shadow-lg transition-[border-color,box-shadow] duration-500 hover:border-primary/50 hover:shadow-2xl">
             <div className="relative aspect-[4/3] overflow-hidden">
-              <img src={svc.image} alt="" loading="lazy" className="h-full w-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.035]" />
+              <img src={photo?.url || svc.image} alt={photo?.alt_text || svc.title} loading="lazy" className="h-full w-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.035]" />
             </div>
             <div className="flex flex-1 flex-col p-6 sm:p-8">
               <p className="text-xs uppercase tracking-[.18em] text-primary">{svc.label}</p>
@@ -531,7 +534,8 @@ function Counselling({ section }: { section?: SiteSection }) {
               </div>
             </div>
           </article>
-        ))}
+          );
+        })}
       </div>
 
       <div className="gsap-reveal mt-5 grid overflow-hidden rounded-2xl border border-border md:grid-cols-3 md:divide-x md:divide-border">
